@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Android Tablet One-Click Full-Screen Script
 // @namespace    https://github.com/zxy203659-creator/Android-tablet-one-click-full-screen-script
-// @version      1
-// @description  Lift chat inputs above the Android virtual keyboard.
+// @version      2
+// @description  Toggle full-screen mode and fit chat pages above the Android keyboard.
 // @match        *://*/*
 // @run-at       document-idle
 // @grant        none
@@ -11,9 +11,10 @@
 (function () {
   "use strict";
 
-  if (window.top !== window.self) return;
+  if (window.top !== window.self || !document.documentElement) return;
 
   const MIN_KEYBOARD_HEIGHT = 100;
+  const html = document.documentElement;
   const viewport = window.visualViewport;
   const virtualKeyboard = navigator.virtualKeyboard;
   const root = document.createElement("div");
@@ -32,25 +33,24 @@
         box-shadow: 0 2px 8px #0005;
       }
     </style>
-    <button type="button" aria-pressed="true" title="Toggle keyboard avoidance">
-      Keyboard lift: on
-    </button>
+    <button type="button" title="Enter or exit full-screen mode">Enter full screen</button>
   `;
-  document.documentElement.appendChild(root);
+  html.appendChild(root);
 
   const button = shadow.querySelector("button");
-  let enabled = true;
+  let frame = 0;
   let activeEditor = null;
   let baseHeight = getViewportHeight();
-  let frame = 0;
-  const originalStyles = new WeakMap();
+  let savedHeight = "";
+  let savedHeightPriority = "";
+  let savedOverflow = "";
+  let savedOverflowPriority = "";
+  let layoutAdjusted = false;
 
   function getViewportHeight() {
-    return Math.max(
-      window.innerHeight || 0,
-      document.documentElement.clientHeight || 0,
-      viewport ? viewport.height : 0
-    );
+    return viewport
+      ? viewport.height + viewport.offsetTop
+      : Math.max(window.innerHeight || 0, html.clientHeight || 0);
   }
 
   function isEditable(target) {
@@ -64,93 +64,86 @@
     return false;
   }
 
-  function getFixedComposer(node) {
-    let current = node;
-    while (current && current !== document.body && current !== document.documentElement) {
-      const style = getComputedStyle(current);
-      if (style.position === "fixed" && style.bottom !== "auto") {
-        const original = originalStyles.get(current);
-        const bottom = original ? original.computedBottom : Number.parseFloat(style.bottom);
-        if (Number.isFinite(bottom)) return { element: current, bottom };
-      }
-      current = current.parentElement;
-    }
-    return null;
+  function getKeyboardHeight() {
+    const difference = Math.max(0, baseHeight - getViewportHeight());
+    const apiHeight = virtualKeyboard && virtualKeyboard.boundingRect
+      ? virtualKeyboard.boundingRect.height
+      : 0;
+    return Math.max(difference, apiHeight);
   }
 
-  function restoreComposer() {
-    document.querySelectorAll("[data-keyboard-lift-v1]").forEach((element) => {
-      const original = originalStyles.get(element);
-      if (original && original.inlineBottom) {
-        element.style.setProperty("bottom", original.inlineBottom, original.priority);
-      } else {
-        element.style.removeProperty("bottom");
-      }
-      element.removeAttribute("data-keyboard-lift-v1");
-      originalStyles.delete(element);
-    });
-    root.style.bottom = "16px";
+  function adjustPage() {
+    if (!layoutAdjusted) {
+      savedHeight = html.style.getPropertyValue("height");
+      savedHeightPriority = html.style.getPropertyPriority("height");
+      savedOverflow = html.style.getPropertyValue("overflow-y");
+      savedOverflowPriority = html.style.getPropertyPriority("overflow-y");
+      layoutAdjusted = true;
+    }
+    html.style.setProperty("height", `${Math.round(getViewportHeight())}px`, "important");
+    html.style.setProperty("overflow-y", "auto", "important");
+  }
+
+  function restorePage() {
+    if (!layoutAdjusted) return;
+    if (savedHeight) html.style.setProperty("height", savedHeight, savedHeightPriority);
+    else html.style.removeProperty("height");
+    if (savedOverflow) html.style.setProperty("overflow-y", savedOverflow, savedOverflowPriority);
+    else html.style.removeProperty("overflow-y");
+    layoutAdjusted = false;
+  }
+
+  function scrollEditorIntoView() {
+    if (!activeEditor || !activeEditor.isConnected || !isEditable(activeEditor)) return;
+    const visibleTop = viewport ? viewport.offsetTop : 0;
+    const visibleBottom = visibleTop + (viewport ? viewport.height : window.innerHeight);
+    const rect = activeEditor.getBoundingClientRect();
+    if (rect.bottom > visibleBottom - 12 || rect.top < visibleTop + 12) {
+      activeEditor.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "auto" });
+    }
   }
 
   function update() {
     frame = 0;
-    if (!enabled || !activeEditor || !activeEditor.isConnected) {
-      restoreComposer();
-      return;
+    const fullscreen = Boolean(document.fullscreenElement);
+    const keyboardOpen = getKeyboardHeight() >= MIN_KEYBOARD_HEIGHT;
+
+    button.textContent = fullscreen ? "Exit full screen" : "Enter full screen";
+    button.title = fullscreen ? "Exit full-screen mode" : "Enter full-screen mode";
+
+    if (fullscreen && keyboardOpen) {
+      adjustPage();
+      requestAnimationFrame(scrollEditorIntoView);
+    } else {
+      restorePage();
     }
 
-    const viewportHeight = viewport ? viewport.height : getViewportHeight();
-    const viewportTop = viewport ? viewport.offsetTop : 0;
-    const viewportDifference = Math.max(0, baseHeight - viewportHeight - viewportTop);
-    const apiHeight = virtualKeyboard && virtualKeyboard.boundingRect
-      ? virtualKeyboard.boundingRect.height
-      : 0;
-    const keyboardHeight = Math.max(viewportDifference, apiHeight);
-
-    if (keyboardHeight < MIN_KEYBOARD_HEIGHT) {
-      restoreComposer();
-      return;
-    }
-
-    restoreComposer();
-    const composer = getFixedComposer(activeEditor);
-    if (composer) {
-      originalStyles.set(composer.element, {
-        computedBottom: composer.bottom,
-        inlineBottom: composer.element.style.getPropertyValue("bottom"),
-        priority: composer.element.style.getPropertyPriority("bottom")
-      });
-      composer.element.dataset.keyboardLiftV1 = "true";
-      composer.element.style.setProperty(
-        "bottom",
-        `calc(${composer.bottom}px + ${Math.round(keyboardHeight)}px)`,
-        "important"
-      );
-    }
-
-    root.style.bottom = `calc(${Math.round(keyboardHeight)}px + 16px)`;
-    requestAnimationFrame(() => {
-      if (!activeEditor || !activeEditor.isConnected) return;
-      const visibleBottom = viewport
-        ? viewport.offsetTop + viewport.height
-        : window.innerHeight;
-      const rect = activeEditor.getBoundingClientRect();
-      if (rect.bottom > visibleBottom - 12 || rect.top < 12) {
-        activeEditor.scrollIntoView({ block: "center", behavior: "auto" });
-      }
-    });
+    if (!keyboardOpen) baseHeight = Math.max(baseHeight, getViewportHeight());
   }
 
   function scheduleUpdate() {
     if (!frame) frame = requestAnimationFrame(update);
   }
 
-  button.addEventListener("click", () => {
-    enabled = !enabled;
-    button.textContent = enabled ? "Keyboard lift: on" : "Keyboard lift: off";
-    button.setAttribute("aria-pressed", String(enabled));
-    if (enabled) scheduleUpdate();
-    else restoreComposer();
+  button.addEventListener("click", async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else if (html.requestFullscreen) {
+        await html.requestFullscreen();
+      } else {
+        button.title = "This browser does not support page full-screen mode";
+      }
+    } catch (error) {
+      console.warn("[Android Tablet Full-Screen Script] Full-screen request failed:", error);
+      button.title = "Could not change full-screen mode; check browser permissions";
+    }
+    scheduleUpdate();
+  });
+
+  document.addEventListener("fullscreenchange", () => {
+    baseHeight = getViewportHeight();
+    scheduleUpdate();
   });
 
   document.addEventListener("focusin", (event) => {
@@ -163,21 +156,19 @@
     window.setTimeout(() => {
       if (!isEditable(document.activeElement)) {
         activeEditor = null;
-        restoreComposer();
-        baseHeight = getViewportHeight();
+        scheduleUpdate();
       }
-    }, 100);
+    }, 80);
   }, true);
 
   if (viewport) {
     viewport.addEventListener("resize", scheduleUpdate);
     viewport.addEventListener("scroll", scheduleUpdate);
   }
-  window.addEventListener("resize", () => {
-    if (!activeEditor) baseHeight = getViewportHeight();
-    scheduleUpdate();
-  });
+  window.addEventListener("resize", scheduleUpdate);
   if (virtualKeyboard && "addEventListener" in virtualKeyboard) {
     virtualKeyboard.addEventListener("geometrychange", scheduleUpdate);
   }
+
+  scheduleUpdate();
 })();
