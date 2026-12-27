@@ -1,6 +1,6 @@
 # Code Guide
 
-This document explains the current `fullscreen-script-v6.1.user.js` implementation. It describes behavior rather than duplicating the source.
+This document explains the current `fullscreen-script-v6.2.user.js` implementation. It describes behavior rather than duplicating the source.
 
 ## 1. Userscript startup
 
@@ -14,19 +14,19 @@ The script listens to:
 - `navigator.virtualKeyboard` geometry changes when that API exists.
 - Window resize events as a fallback.
 
-It estimates keyboard height from the difference between the layout viewport and the visible viewport, then compares that with the Virtual Keyboard API's reported height. Android browsers do not all expose keyboard geometry the same way, so a browser without either signal cannot provide a reliable keyboard measurement.
+It estimates the keyboard's top edge from the visible viewport and compares it with the Virtual Keyboard API's bounding rectangle when available. If the browser has already reduced the visible area to avoid the keyboard, that reduced viewport is the starting point. The script does not assume the full keyboard height must be added again.
 
 ## 3. Choosing how far to move the page
 
-When fullscreen is active and an editable element has focus, v6.1 checks the element's bounding rectangle against the visible viewport. It computes:
+When fullscreen is active and an editable element has focus, v6.2 checks the element's bounding rectangle against the keyboard-safe visible area. It computes:
 
 1. How far the bottom of the focused input is below the keyboard-safe boundary.
 2. How much the input can move before its top would cross the viewport's top safety margin.
 3. The keyboard's measured height as an upper bound.
 
-The chosen lift is the smallest positive amount allowed by all three constraints. The script also adds the current animated lift back to the measured rectangle before calculating the next target; without this correction, each animation frame could misread its own movement and oscillate.
+If the browser's native viewport resize has already kept the input above the keyboard, the computed lift is zero and the script leaves the page position alone. Otherwise, the chosen lift is only the smallest positive amount allowed by all three constraints. The script also adds the current animated lift back to the measured rectangle before calculating the next target; without this correction, each animation frame could misread its own movement and oscillate.
 
-The page lift is applied to the document root with a vertical transform. The control receives an equal counter-transform so it remains reachable while the page moves. The original inline transform and its priority are saved and restored when the keyboard closes.
+The fallback page lift is applied to the document root with a vertical transform. The control receives an equal counter-transform so it remains reachable while the page moves. The original inline transform and its priority are saved and restored when the keyboard closes. A userscript cannot call Android native window APIs such as `adjustResize`; the browser exposes its native keyboard handling to web pages through viewport and keyboard geometry APIs.
 
 ## 4. Fast keyboard transitions
 

@@ -7,28 +7,29 @@ This project began because many fullscreen and floating-button scripts handle th
 ## Why use this script?
 
 - **Keyboard-first behavior:** keyboard geometry is observed through `VisualViewport` and the Virtual Keyboard API when the browser exposes them.
+- **Native-first layout:** when the browser already resizes the visible page for the keyboard, the script does not add another full-keyboard offset.
 - **Only lift what is needed:** the latest release estimates the minimum movement required to expose the focused input, with limits to help prevent content near the top edge from being pushed off-screen.
 - **Designed for rapid keyboard changes:** keyboard movement is eased toward the latest measured target, so repeated open/close events update the same animation instead of creating a queue of stale animations.
 - **Usable fullscreen control:** the floating button can be moved and styled, and its settings can be copied between installations.
 - **A documented archive:** older releases remain available for comparison, but are not recommended for daily use.
 
-Behavior still depends on Android browser APIs and on how each chat site positions its composer. This userscript cannot override browser restrictions or guarantee identical behavior on every site.
+Behavior still depends on Android browser APIs and on how each chat site positions its composer. This userscript cannot invoke native Android window APIs or control the browser's address bar; it uses only the viewport and keyboard information exposed to web pages.
 
 ## Install the recommended release
 
-**Install v6.1**, the current release. Do not install the older archived versions for normal use; several were experimental and have known limitations.
+**Install v6.2**, the current release. Do not install the older archived versions for normal use; several were experimental and have known limitations.
 
 1. Install Tampermonkey or another userscript manager in a browser that supports userscripts.
-2. Open [`fullscreen-script-v6.1.user.js`](fullscreen-script-v6.1.user.js) and install it.
+2. Open [`fullscreen-script-v6.2.user.js`](fullscreen-script-v6.2.user.js) and install it.
 3. Open the AI chat page where you want to use it.
 4. Tap the floating icon on the right side to enter fullscreen. Tap it again to exit.
-5. Focus the chat input and open the Android keyboard. The script will adjust the page upward only as far as the input needs, then restore the page when the keyboard closes.
+5. Focus the chat input and open the Android keyboard. The script first uses the visible area reported by the browser. It only adds a smooth page lift if the input still overlaps the keyboard, then restores the page when the keyboard closes.
 
 The userscript currently matches all sites (`@match *://*/*`) because AI services use different domains. If you only want it on selected sites, edit the `@match` metadata before installing.
 
 ## Open the settings panel
 
-The v6.1 control has a settings panel, not a browser developer-tools console. **Press and hold the floating button without moving it for about 500 ms**, then release. A short tap toggles fullscreen; dragging moves the button.
+The v6.2 control has a settings panel, not a browser developer-tools console. **Press and hold the floating button without moving it for about 500 ms**, then release. A short tap toggles fullscreen; dragging moves the button.
 
 The panel can:
 
@@ -53,9 +54,10 @@ Version numbers reflect the size of the change: integer versions mark a substant
 | v5 | v4.1 | Smooth the keyboard offset transition; a focused refinement |
 | v6 | v5 | Add a customizable floating control and settings panel |
 | v7 | v6 | Add page-level keyboard lift, fullscreen restoration, and settings-code transfer |
-| v8 | **v6.1** | Limit the lift to the focused input's needs to reduce over-scrolling |
+| v8 | v6.1 | Limit the lift to the focused input's needs to reduce over-scrolling |
+| Follow-up | **v6.2** | Prefer browser-native viewport resizing and add only the remaining lift |
 
-Archived scripts are in [`versions/`](versions/). They are retained for history and comparison only. The latest installable script, [`fullscreen-script-v6.1.user.js`](fullscreen-script-v6.1.user.js), is kept at the repository root.
+Archived scripts are in [`versions/`](versions/). They are retained for history and comparison only. The latest installable script, [`fullscreen-script-v6.2.user.js`](fullscreen-script-v6.2.user.js), is kept at the repository root.
 
 ## Code guide
 
