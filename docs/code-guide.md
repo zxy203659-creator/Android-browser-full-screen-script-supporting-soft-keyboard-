@@ -1,6 +1,6 @@
 # Code Guide
 
-This document explains the current `fullscreen-script-v6.4.user.js` implementation. It describes behavior rather than duplicating the source.
+This document explains the current `fullscreen-script-v6.4.1.user.js` implementation. It describes behavior rather than duplicating the source.
 
 ## 1. Userscript startup
 
@@ -14,11 +14,11 @@ The script listens to:
 - `navigator.virtualKeyboard` geometry changes when that API exists.
 - Window resize events as a fallback.
 
-When an editable field receives focus, the script records the current layout and visual viewport sizes. Later, it compares those baseline sizes with the current viewport and also checks `VisualViewport` and the Virtual Keyboard API. This detects keyboard-driven viewport resizing even in browsers that do not expose `navigator.virtualKeyboard`.
+When an editable field receives focus, the script records the current layout and visual viewport sizes plus the field's bottom edge. Later, it compares those baseline sizes with the current viewport and also checks `VisualViewport` and the Virtual Keyboard API. This detects keyboard-driven viewport resizing even in browsers that do not expose `navigator.virtualKeyboard`.
 
 ## 3. Choosing how far to move the page
 
-When fullscreen is active and an editable field has focus, v6.4 walks up the field's ancestors and finds the nearest large container spanning a substantial part of the viewport. This is intended to represent the chat frame containing the conversation and composer, not the small input control itself. The script compares that frame's bottom edge with the keyboard's top edge. If they do not overlap, it does not move the page. If they do, it lifts the page by the overlap plus a small safety gap.
+When fullscreen is active, v6.4.1 first excludes search boxes and fields that were focused in the top 45% of the viewport. For a lower-page composer, it walks up the field's ancestors and finds the nearest large container spanning a substantial part of the viewport. This is intended to represent the chat frame containing the conversation and composer, not the small input control itself. The script compares that frame's bottom edge with the keyboard's top edge. If they do not overlap, it does not move the page. If they do, it lifts the page by the overlap plus a small safety gap. If no suitable container is found, the page stays still rather than treating the entire document as the chat frame.
 
 The lift is applied to the document root as a vertical translation. The translation is placed before the site's computed transform so it remains a screen-space vertical movement; appending it after a rotated or skewed transform can introduce horizontal drift. The floating control receives the opposite vertical translation so it stays in place. The original inline transform and its priority are restored when the keyboard closes.
 
@@ -28,7 +28,7 @@ Moving a whole page cannot increase the available screen area: content near the 
 
 Keyboard events are coalesced into one page update per animation frame. A single interpolation loop moves toward the latest lift target. If the keyboard opens, closes, or reopens before the previous movement finishes, that loop changes direction toward the new target; it does not queue multiple independent animations.
 
-No input-specific `scrollIntoView` action is performed during keyboard fitting. This avoids moving only the composer or its scroll container while leaving the rest of the chat view in the wrong position. If no suitably large ancestor is found, the document root is used as the frame fallback.
+No input-specific `scrollIntoView` action is performed during keyboard fitting. This avoids moving only the composer or its scroll container while leaving the rest of the chat view in the wrong position.
 
 ## 5. Floating control and settings
 
