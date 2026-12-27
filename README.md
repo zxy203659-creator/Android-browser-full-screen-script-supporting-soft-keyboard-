@@ -44,16 +44,16 @@ To sync settings between the userscript and a companion PWA, use **Copy settings
 
 Version numbers reflect the size of the change: integer versions mark a substantial capability change; a decimal version marks a focused refinement.
 
-| Release | Main change |
-| --- | --- |
-| v1 | Initial keyboard-avoidance control |
-| v2 | Fullscreen mode and viewport-aware input handling |
-| v3 | Draggable floating control and smoother input scrolling |
-| v4 | Move the fixed composer or scroll area above the keyboard |
-| v4.1 | Smooth the keyboard offset transition |
-| v5 | Add a customizable floating control and settings panel |
-| v6 | Add page-level keyboard lift, fullscreen restoration, and settings-code transfer |
-| **v6.1** | Limit the lift to the focused input's needs to reduce over-scrolling |
+| Original file label | Release version | Main change |
+| --- | --- | --- |
+| v1 | v1 | Initial keyboard-avoidance control |
+| v2 | v2 | Fullscreen mode and viewport-aware input handling |
+| v3 | v3 | Draggable floating control and smoother input scrolling |
+| v4 | v4 | Move the fixed composer or scroll area above the keyboard |
+| v5 | v4.1 | Smooth the keyboard offset transition; a focused refinement |
+| v6 | v5 | Add a customizable floating control and settings panel |
+| v7 | v6 | Add page-level keyboard lift, fullscreen restoration, and settings-code transfer |
+| v8 | **v6.1** | Limit the lift to the focused input's needs to reduce over-scrolling |
 
 Archived scripts are in [`versions/`](versions/). They are retained for history and comparison only. The latest installable script, [`fullscreen-script-v6.1.user.js`](fullscreen-script-v6.1.user.js), is kept at the repository root.
 
