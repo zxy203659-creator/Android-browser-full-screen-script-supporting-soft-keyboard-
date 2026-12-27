@@ -1,6 +1,6 @@
 # Code Guide
 
-This document explains the current `fullscreen-script-v6.2.user.js` implementation. It describes behavior rather than duplicating the source.
+This document explains the current `fullscreen-script-v6.3.user.js` implementation. It describes behavior rather than duplicating the source.
 
 ## 1. Userscript startup
 
@@ -14,25 +14,21 @@ The script listens to:
 - `navigator.virtualKeyboard` geometry changes when that API exists.
 - Window resize events as a fallback.
 
-It estimates the keyboard's top edge from the visible viewport and compares it with the Virtual Keyboard API's bounding rectangle when available. If the browser has already reduced the visible area to avoid the keyboard, that reduced viewport is the starting point. The script does not assume the full keyboard height must be added again.
+It estimates the keyboard's top edge from the visible viewport and compares it with the Virtual Keyboard API's bounding rectangle when available. The keyboard is considered to cover page content only when its top edge is above the bottom of the visible viewport. If the browser has already resized the viewport so its bottom meets the keyboard, overlap is zero and the page is not translated.
 
 ## 3. Choosing how far to move the page
 
-When fullscreen is active and an editable element has focus, v6.2 checks the element's bounding rectangle against the keyboard-safe visible area. It computes:
+When fullscreen is active and an editable field has focus, v6.3 uses that focus only as evidence that the virtual keyboard may be open. It does not align to the input rectangle. The page lift is the vertical overlap between the visible viewport bottom and the keyboard top. This moves the conversation and composer together instead of leaving other lower-page content under the keyboard.
 
-1. How far the bottom of the focused input is below the keyboard-safe boundary.
-2. How much the input can move before its top would cross the viewport's top safety margin.
-3. The keyboard's measured height as an upper bound.
+The lift is applied to the document root as a vertical translation. The translation is placed before the site's computed transform so it is a screen-space vertical movement; appending it after a rotated or skewed transform can introduce horizontal drift. The floating control receives the opposite vertical translation so it stays in place. The original inline transform and its priority are restored when the keyboard closes.
 
-If the browser's native viewport resize has already kept the input above the keyboard, the computed lift is zero and the script leaves the page position alone. Otherwise, the chosen lift is only the smallest positive amount allowed by all three constraints. The script also adds the current animated lift back to the measured rectangle before calculating the next target; without this correction, each animation frame could misread its own movement and oscillate.
-
-The fallback page lift is applied to the document root with a vertical transform. The control receives an equal counter-transform so it remains reachable while the page moves. The original inline transform and its priority are saved and restored when the keyboard closes. A userscript cannot call Android native window APIs such as `adjustResize`; the browser exposes its native keyboard handling to web pages through viewport and keyboard geometry APIs.
+Moving a whole page cannot increase the available screen area: content near the top may move out of view while content near the bottom is revealed. The page can then be scrolled normally. A userscript cannot call Android native window APIs such as `adjustResize`; it can only use viewport and keyboard geometry exposed by the browser.
 
 ## 4. Fast keyboard transitions
 
 Keyboard events are coalesced into one page update per animation frame. A single interpolation loop moves toward the latest lift target. If the keyboard opens, closes, or reopens before the previous movement finishes, that loop changes direction toward the new target; it does not queue multiple independent animations.
 
-The focused input is checked after the visual viewport has settled. This avoids repeated scrolling while Android is still resizing the viewport.
+No input-specific `scrollIntoView` action is performed during keyboard fitting. This avoids moving only the composer or its scroll container while leaving the rest of the chat view in the wrong position.
 
 ## 5. Floating control and settings
 
