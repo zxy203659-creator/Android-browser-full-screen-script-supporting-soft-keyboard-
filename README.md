@@ -8,7 +8,8 @@ This project began because many fullscreen and floating-button scripts handle th
 
 - **Keyboard-first behavior:** keyboard geometry is observed through `VisualViewport` and the Virtual Keyboard API when the browser exposes them.
 - **Native-first layout:** when the browser already resizes the visible page for the keyboard, the script does not add another full-keyboard offset.
-- **Move the page, not just the input:** when the keyboard actually covers the page, the latest release shifts the whole page vertically by the covered area. It does not use the focused input's position as the movement target.
+- **Move the chat frame, not just the input:** the latest release finds the large chat container around the focused field and only shifts the page when that container extends behind the keyboard.
+- **Works when Edge resizes the layout viewport:** if the browser does not expose keyboard geometry, the script compares the viewport against its size when the input first received focus.
 - **Designed for rapid keyboard changes:** keyboard movement is eased toward the latest measured target, so repeated open/close events update the same animation instead of creating a queue of stale animations.
 - **Usable fullscreen control:** the floating button can be moved and styled, and its settings can be copied between installations.
 - **A documented archive:** older releases remain available for comparison, but are not recommended for daily use.
@@ -17,19 +18,19 @@ Behavior still depends on Android browser APIs and on how each chat site positio
 
 ## Install the recommended release
 
-**Install v6.3**, the current release. Do not install the older archived versions for normal use; several were experimental and have known limitations.
+**Install v6.4**, the current release. Do not install the older archived versions for normal use; several were experimental and have known limitations.
 
 1. Install Tampermonkey or another userscript manager in a browser that supports userscripts.
-2. Open [`fullscreen-script-v6.3.user.js`](fullscreen-script-v6.3.user.js) and install it.
+2. Open [`fullscreen-script-v6.4.user.js`](fullscreen-script-v6.4.user.js) and install it.
 3. Open the AI chat page where you want to use it.
 4. Tap the floating icon on the right side to enter fullscreen. Tap it again to exit.
-5. Focus the chat input and open the Android keyboard. If the browser has already resized the page so the keyboard does not cover it, the script leaves the page still. If the keyboard overlays the visible page, the script smoothly shifts the whole page up by the overlapping area, then restores it when the keyboard closes.
+5. Focus the chat input and open the Android keyboard. The script checks the large chat frame containing the input and conversation. If that frame is already above the keyboard, the page stays still. If the keyboard covers the frame, the whole page moves up just enough to expose its lower edge, then returns when the keyboard closes.
 
 The userscript currently matches all sites (`@match *://*/*`) because AI services use different domains. If you only want it on selected sites, edit the `@match` metadata before installing.
 
 ## Open the settings panel
 
-The v6.3 control has a settings panel, not a browser developer-tools console. **Press and hold the floating button without moving it for about 500 ms**, then release. A short tap toggles fullscreen; dragging moves the button.
+The v6.4 control has a settings panel, not a browser developer-tools console. **Press and hold the floating button without moving it for about 500 ms**, then release. A short tap toggles fullscreen; dragging moves the button.
 
 The panel can:
 
@@ -56,9 +57,10 @@ Version numbers reflect the size of the change: integer versions mark a substant
 | v7 | v6 | Add page-level keyboard lift, fullscreen restoration, and settings-code transfer |
 | v8 | v6.1 | Limit the lift to the focused input's needs to reduce over-scrolling |
 | Follow-up | v6.2 | Prefer browser-native viewport resizing and add only the remaining lift |
-| Follow-up | **v6.3** | Move the whole page only when the keyboard overlays it; prevent horizontal drift |
+| Follow-up | v6.3 | Move the whole page only when the keyboard overlays it; prevent horizontal drift |
+| Follow-up | **v6.4** | Detect keyboard viewport resizing and align the whole chat frame, not just the input |
 
-Archived scripts are in [`versions/`](versions/). They are retained for history and comparison only. The latest installable script, [`fullscreen-script-v6.3.user.js`](fullscreen-script-v6.3.user.js), is kept at the repository root.
+Archived scripts are in [`versions/`](versions/). They are retained for history and comparison only. The latest installable script, [`fullscreen-script-v6.4.user.js`](fullscreen-script-v6.4.user.js), is kept at the repository root.
 
 ## Code guide
 
