@@ -16,10 +16,10 @@ Behavior still depends on Android browser APIs and on how each chat site positio
 
 ## Install the recommended release
 
-**Install v6**, the current release. Do not install the older archived versions for normal use; several were experimental and have known limitations.
+**Install v6.1**, the current release. Do not install the older archived versions for normal use; several were experimental and have known limitations.
 
 1. Install Tampermonkey or another userscript manager in a browser that supports userscripts.
-2. Open [`fullscreen-script-v6.user.js`](fullscreen-script-v6.user.js) and install it.
+2. Open [`fullscreen-script-v6.1.user.js`](fullscreen-script-v6.1.user.js) and install it.
 3. Open the AI chat page where you want to use it.
 4. Tap the floating icon on the right side to enter fullscreen. Tap it again to exit.
 5. Focus the chat input and open the Android keyboard. The script will adjust the page upward only as far as the input needs, then restore the page when the keyboard closes.
@@ -28,7 +28,7 @@ The userscript currently matches all sites (`@match *://*/*`) because AI service
 
 ## Open the settings panel
 
-The v6 control has a settings panel, not a browser developer-tools console. **Press and hold the floating button without moving it for about 500 ms**, then release. A short tap toggles fullscreen; dragging moves the button.
+The v6.1 control has a settings panel, not a browser developer-tools console. **Press and hold the floating button without moving it for about 500 ms**, then release. A short tap toggles fullscreen; dragging moves the button.
 
 The panel can:
 
@@ -51,15 +51,15 @@ Version numbers reflect the size of the change: integer versions mark a substant
 | v3 | Draggable floating control and smoother input scrolling |
 | v4 | Move the fixed composer or scroll area above the keyboard |
 | v4.1 | Smooth the keyboard offset transition |
-| v4.1 | Smooth the keyboard offset transition |
 | v5 | Add a customizable floating control and settings panel |
-| **v6** | Add page-level keyboard lift, fullscreen restoration, and settings-code transfer |
+| v6 | Add page-level keyboard lift, fullscreen restoration, and settings-code transfer |
+| **v6.1** | Limit the lift to the focused input's needs to reduce over-scrolling |
 
-Archived scripts are in [`versions/`](versions/). They are retained for history and comparison only. The latest installable script is kept at the repository root.
+Archived scripts are in [`versions/`](versions/). They are retained for history and comparison only. The latest installable script, [`fullscreen-script-v6.1.user.js`](fullscreen-script-v6.1.user.js), is kept at the repository root.
 
 ## Code guide
 
-The implementation walkthrough will be kept separately under `docs/` so this README can focus on the project's purpose, use, and version history.
+The implementation walkthrough is in [`docs/code-guide.md`](docs/code-guide.md). It explains the keyboard measurement, bounded page lift, animation, settings panel, and known limitations without putting code excerpts in this README.
 
 ## License
 
