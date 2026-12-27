@@ -1,49 +1,66 @@
-# Android Tablet One-Click Full-Screen Script
+# Android Tablet Keyboard-Aware Fullscreen
 
-A Tampermonkey userscript for Android tablets. It adds a draggable floating control for page full-screen mode and moves chat content above the virtual keyboard.
+A Tampermonkey userscript focused on one frustrating Android tablet problem: when a virtual keyboard opens over a fullscreen AI chat page, the chat composer and the conversation can be hidden behind it.
 
-> [!IMPORTANT]
-> **Use v6 by default.** Versions v1-v5 are kept for historical display and comparison only; they have known issues and are not recommended for everyday use.
+This project began because many fullscreen and floating-button scripts handle the fullscreen control, but do not adapt the page to Android's on-screen keyboard. The goal here is to keep the active chat input reachable without blindly moving the whole page by the keyboard's full height.
 
-## Install the latest version (v6)
+## Why use this script?
 
-1. Install Tampermonkey or another userscript manager in a supported browser.
-2. Open [`fullscreen-script-v6.user.js`](fullscreen-script-v6.user.js) and choose **Install**.
-3. Open an AI chat page. The floating full-screen button appears near the right edge.
-4. Tap the button once to enter full-screen mode. Tap it again to leave full-screen mode.
-5. Focus the chat input and open the Android keyboard. The script smoothly raises the input area and keeps the focused field visible.
+- **Keyboard-first behavior:** keyboard geometry is observed through `VisualViewport` and the Virtual Keyboard API when the browser exposes them.
+- **Only lift what is needed:** the latest release estimates the minimum movement required to expose the focused input, with limits to help prevent content near the top edge from being pushed off-screen.
+- **Designed for rapid keyboard changes:** keyboard movement is eased toward the latest measured target, so repeated open/close events update the same animation instead of creating a queue of stale animations.
+- **Usable fullscreen control:** the floating button can be moved and styled, and its settings can be copied between installations.
+- **A documented archive:** older releases remain available for comparison, but are not recommended for daily use.
 
-The current installable script in the repository root is [`fullscreen-script-v6.user.js`](fullscreen-script-v6.user.js). Historical copies are named [`fullscreen-script-v1.user.js`](fullscreen-script-v1.user.js) through [`fullscreen-script-v5.user.js`](fullscreen-script-v5.user.js); do not install those unless you are comparing versions.
+Behavior still depends on Android browser APIs and on how each chat site positions its composer. This userscript cannot override browser restrictions or guarantee identical behavior on every site.
 
-## Open the settings / debug panel
+## Install the recommended release
 
-The panel is labeled **Floating Button Settings** in v6. To open it, **press and hold the floating button for about half a second (500 ms)**, then release. A normal short tap toggles full-screen mode; dragging moves the button and does not open the panel.
+**Install v6**, the current release. Do not install the older archived versions for normal use; several were experimental and have known limitations.
 
-The panel lets you:
+1. Install Tampermonkey or another userscript manager in a browser that supports userscripts.
+2. Open [`fullscreen-script-v6.user.js`](fullscreen-script-v6.user.js) and install it.
+3. Open the AI chat page where you want to use it.
+4. Tap the floating icon on the right side to enter fullscreen. Tap it again to exit.
+5. Focus the chat input and open the Android keyboard. The script will adjust the page upward only as far as the input needs, then restore the page when the keyboard closes.
 
-- Adjust the button size and opacity.
+The userscript currently matches all sites (`@match *://*/*`) because AI services use different domains. If you only want it on selected sites, edit the `@match` metadata before installing.
+
+## Open the settings panel
+
+The v6 control has a settings panel, not a browser developer-tools console. **Press and hold the floating button without moving it for about 500 ms**, then release. A short tap toggles fullscreen; dragging moves the button.
+
+The panel can:
+
+- Change the button size and opacity.
 - Switch between an icon and a text label.
-- Reset the button to its original position.
-- Save its current position as the default position.
+- Reset the button position or save a preferred default position.
+- Restore fullscreen after a page reload. The browser may require your first tap after reload before it can re-enter fullscreen.
+- Export a settings code on one installation and import it on another.
 
-Close the panel with the **×** button. If a long press starts moving the button instead, keep your finger still until the panel opens.
+To sync settings between the userscript and a companion PWA, use **Copy settings code** in one app, then **Import settings code** in the other. Clipboard access may be unavailable on some pages; in that case, copy the code from the prompt.
 
-## Keyboard behavior
+## Version policy
 
-While full-screen mode is active, v6 measures the keyboard using the visual viewport and, where available, the Virtual Keyboard API. It smoothly adjusts the fixed chat composer or the relevant scroll area's bottom padding, then checks that the focused input remains visible. Keyboard and fullscreen behavior depends on browser support and varies across Android browsers and chat websites.
+Version numbers reflect the size of the change: integer versions mark a substantial capability change; a decimal version marks a focused refinement.
 
-## Version archive
+| Release | Main change |
+| --- | --- |
+| v1 | Initial keyboard-avoidance control |
+| v2 | Fullscreen mode and viewport-aware input handling |
+| v3 | Draggable floating control and smoother input scrolling |
+| v4 | Move the fixed composer or scroll area above the keyboard |
+| v4.1 | Smooth the keyboard offset transition |
+| v4.1 | Smooth the keyboard offset transition |
+| v5 | Add a customizable floating control and settings panel |
+| **v6** | Add page-level keyboard lift, fullscreen restoration, and settings-code transfer |
 
-- **v1-v3** — Earlier assistant-authored iterations, retained as Git tags and named script snapshots.
-- **v4-v5** — Intermediate keyboard-offset and smoothing iterations.
-- **v6** — Latest version; configurable floating button and long-press settings panel.
+Archived scripts are in [`versions/`](versions/). They are retained for history and comparison only. The latest installable script is kept at the repository root.
 
-The Git tags `v1` through `v5` and the versioned script files preserve the earlier releases. The current default branch contains v6.
+## Code guide
 
-## Website matching
-
-The userscript matches all websites because AI chat services use different domains. To restrict it to selected sites, edit the `@match` metadata before installing.
+The implementation walkthrough will be kept separately under `docs/` so this README can focus on the project's purpose, use, and version history.
 
 ## License
 
-This project is released under the Unlicense. See [LICENSE](LICENSE).
+Released under the Unlicense. See [`LICENSE`](LICENSE).
