@@ -10,8 +10,8 @@
 // @grant        GM_setValue
 // @license      Unlicense
 // @homepageURL  https://github.com/zxy203659-creator/Android-tablet-one-click-full-screen-script
-// @updateURL    https://raw.githubusercontent.com/zxy203659-creator/Android-tablet-one-click-full-screen-script/Default-branch/android-browser-fullscreen-keyboard-support-v7.1.user.js
-// @downloadURL  https://raw.githubusercontent.com/zxy203659-creator/Android-tablet-one-click-full-screen-script/Default-branch/android-browser-fullscreen-keyboard-support-v7.1.user.js
+// @updateURL    https://raw.githubusercontent.com/zxy203659-creator/Android-tablet-one-click-full-screen-script/Default-branch/android-browser-fullscreen-keyboard-support-v7.2.user.js
+// @downloadURL  https://raw.githubusercontent.com/zxy203659-creator/Android-tablet-one-click-full-screen-script/Default-branch/android-browser-fullscreen-keyboard-support-v7.2.user.js
 // ==/UserScript==
 
 (function () {

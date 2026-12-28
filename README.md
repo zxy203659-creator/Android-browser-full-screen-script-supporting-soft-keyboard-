@@ -6,14 +6,14 @@ A Tampermonkey userscript for Android tablets that combines one-tap browser full
 
 Many fullscreen scripts hide browser chrome but do not help when Android's on-screen keyboard covers a chat composer. The result is a fullscreen chat page where you cannot see what you are typing. This project focuses on that gap: keep the active composer and its surrounding chat content usable while the keyboard is open.
 
-Unlike scripts that always translate the whole page or only scroll the focused input into view, v7.1 measures the keyboard and tries several increasingly targeted layout adjustments. It first attempts to resize a suitable app container, then considers a fixed/sticky composer, scrolling, and finally moving only the composer area. It checks the resulting geometry after each attempt and restores its temporary style changes when keyboard fitting is no longer needed. The settings panel can be switched between English and Simplified Chinese.
+Unlike scripts that always translate the whole page or only scroll the focused input into view, v7.2 measures the keyboard and tries several increasingly targeted layout adjustments. It first attempts to resize a suitable app container, then considers a fixed/sticky composer, scrolling, and finally moving only the composer area. It checks the resulting geometry after each attempt and restores its temporary style changes when keyboard fitting is no longer needed. The interface supports all six United Nations official languages: Arabic, Chinese, English, French, Russian, and Spanish. Chinese is available in both Simplified and Traditional forms, for seven selectable options total.
 
 ## Install the recommended version
 
-**Use v7.1.** Older releases are archived for history and comparison; they are not the recommended version.
+**Use v7.2.** Older releases are archived for history and comparison; they are not the recommended version.
 
 1. Install Tampermonkey or another userscript manager that supports userscripts.
-2. Open [`android-browser-fullscreen-keyboard-support-v7.1.user.js`](android-browser-fullscreen-keyboard-support-v7.1.user.js) and install it.
+2. Open [`android-browser-fullscreen-keyboard-support-v7.2.user.js`](android-browser-fullscreen-keyboard-support-v7.2.user.js) and install it.
 3. Open a supported chat page and tap the floating button to enter fullscreen.
 4. Focus the chat input and open the Android keyboard. The script measures the keyboard and tries to keep the input area visible.
 5. Tap the floating button again to leave fullscreen.
@@ -26,7 +26,7 @@ The script matches all websites (`@match *://*/*`) because chat services use dif
 - **Drag** it to reposition it.
 - **Press and hold for about 500 ms** to open the settings panel.
 
-The panel can change the interface language, button size, opacity, and display style; restore fullscreen after a reload; and enable or disable keyboard avoidance for the current site. Choose **English** or **简体中文** in the Language menu. The language and button settings are shared across sites when the userscript manager provides its storage API. The keyboard-avoidance switch is stored per site.
+The panel can change the interface language, button size, opacity, and display style; restore fullscreen after a reload; and enable or disable keyboard avoidance for the current site. Select one of the seven options in the Language menu: English, 简体中文, 繁體中文, Français, Русский, Español, or العربية. The Arabic interface uses right-to-left layout. The language and button settings are shared across sites when the userscript manager provides its storage API. The keyboard-avoidance switch is stored per site.
 
 The long-press panel is a settings panel, **not** a browser developer-tools or debugging console.
 
@@ -34,7 +34,7 @@ The long-press panel is a settings panel, **not** a browser developer-tools or d
 
 When the Virtual Keyboard API is available, the script enables overlay mode in fullscreen to read the keyboard rectangle. Otherwise, it checks whether `VisualViewport` indicates that the keyboard covers part of the page; pinch-zoom changes are excluded from that fallback.
 
-If the active input is covered, v7.1 tries these strategies in order and verifies whether the composer becomes visible:
+If the active input is covered, v7.2 tries these strategies in order and verifies whether the composer becomes visible:
 
 1. Resize a large app container so the site's own layout can reflow.
 2. Move a fixed or sticky composer bar.
@@ -74,9 +74,10 @@ Version numbers follow the project's release policy: major improvements use inte
 | Follow-up | v6.4 | Detect keyboard viewport resizing and target the chat frame |
 | Follow-up | v6.4.1 | Ignore top/search inputs and avoid unsafe whole-page fallback |
 | Rewrite | v7.0 | Use Virtual Keyboard overlay mode and verified, progressively targeted fitting strategies |
-| Refinement | **v7.1** | Add a persistent English / Simplified Chinese interface-language switch |
+| Refinement | v7.1 | Add a persistent English / Simplified Chinese interface-language switch |
+| Refinement | **v7.2** | Add all UN official languages, including both Chinese scripts and RTL Arabic layout |
 
-Previous scripts are archived in [`versions/`](versions/). The current installable version is [`android-browser-fullscreen-keyboard-support-v7.1.user.js`](android-browser-fullscreen-keyboard-support-v7.1.user.js).
+Previous scripts are archived in [`versions/`](versions/). The current installable version is [`android-browser-fullscreen-keyboard-support-v7.2.user.js`](android-browser-fullscreen-keyboard-support-v7.2.user.js).
 
 ## License
 
