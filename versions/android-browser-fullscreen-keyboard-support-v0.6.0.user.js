@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Android Browser Fullscreen Script (On-Screen Keyboard Support)
 // @namespace    https://github.com/zxy203659-creator/Android-tablet-one-click-full-screen-script
-// @version      6.1
-// @description  Keep chat inputs visible with a minimal keyboard-aware page lift.
+// @version      0.6.0
+// @description  Lift the page to make chat inputs visible above the Android keyboard.
 // @match        *://*/*
 // @run-at       document-idle
 // @grant        none
@@ -293,17 +293,7 @@
   }
 
   function computeRequiredLift(keyboardHeight) {
-    const editor = isEditable(activeEditor) ? activeEditor : document.activeElement;
-    if (!editor || !editor.isConnected || !isEditable(editor)) return 0;
-
-    const visibleTop = viewport ? viewport.offsetTop : 0;
-    const visibleBottom = visibleTop + (viewport ? viewport.height : window.innerHeight);
-    const rect = editor.getBoundingClientRect();
-    const baseTop = rect.top + currentLift;
-    const baseBottom = rect.bottom + currentLift;
-    const needed = baseBottom - (visibleBottom - KEYBOARD_GAP);
-    const maxBeforeTopClip = baseTop - (visibleTop + TOP_GAP);
-    return Math.max(0, Math.min(needed, keyboardHeight, Math.max(0, maxBeforeTopClip)));
+    return keyboardHeight;
   }
 
   function beginLiftSession() {
@@ -329,7 +319,6 @@
   }
 
   function finishLiftSession() {
-    if (!liftActive) return;
     if (originalTransform) {
       html.style.setProperty("transform", originalTransform, originalTransformPriority);
     } else {

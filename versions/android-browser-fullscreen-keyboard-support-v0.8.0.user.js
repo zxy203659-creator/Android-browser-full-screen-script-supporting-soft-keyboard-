@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Android Browser Fullscreen Script (On-Screen Keyboard Support)
 // @namespace    https://github.com/zxy203659-creator/Android-tablet-one-click-full-screen-script
-// @version      7.2
-// @description  Multilingual fullscreen control with Android on-screen keyboard-aware chat fitting.
+// @version      0.8.0
+// @description  Bilingual fullscreen control with Android on-screen keyboard-aware chat fitting.
 // @match        *://*/*
 // @run-at       document-idle
 // @noframes
@@ -10,8 +10,8 @@
 // @grant        GM_setValue
 // @license      Unlicense
 // @homepageURL  https://github.com/zxy203659-creator/Android-tablet-one-click-full-screen-script
-// @updateURL    https://raw.githubusercontent.com/zxy203659-creator/Android-tablet-one-click-full-screen-script/Default-branch/android-browser-fullscreen-keyboard-support-v7.2.user.js
-// @downloadURL  https://raw.githubusercontent.com/zxy203659-creator/Android-tablet-one-click-full-screen-script/Default-branch/android-browser-fullscreen-keyboard-support-v7.2.user.js
+// @updateURL    https://raw.githubusercontent.com/zxy203659-creator/Android-tablet-one-click-full-screen-script/Default-branch/android-browser-fullscreen-keyboard-support-v0.8.1.user.js
+// @downloadURL  https://raw.githubusercontent.com/zxy203659-creator/Android-tablet-one-click-full-screen-script/Default-branch/android-browser-fullscreen-keyboard-support-v0.8.1.user.js
 // ==/UserScript==
 
 (function () {
@@ -48,7 +48,7 @@
       exitLabel: "Exit",
       fullscreenFailed: "Could not change fullscreen: "
     },
-    "zh-CN": {
+    zh: {
       title: "全屏按钮设置",
       size: "大小",
       opacity: "透明度",
@@ -71,137 +71,8 @@
       enterLabel: "全屏",
       exitLabel: "退出",
       fullscreenFailed: "无法切换全屏："
-    },
-    "zh-TW": {
-      title: "全螢幕按鈕設定",
-      size: "大小",
-      opacity: "不透明度",
-      style: "顯示樣式",
-      language: "語言",
-      icon: "圖示",
-      text: "文字",
-      restore: "重新載入後首次點擊頁面時恢復全螢幕",
-      keyboardAvoidance: "在此網站啟用鍵盤避讓",
-      reset: "重設按鈕位置",
-      copy: "複製設定碼",
-      copySuccess: "設定碼已複製。",
-      copyPrompt: "請複製此設定碼：",
-      import: "匯入設定碼",
-      importPrompt: "貼上設定碼：",
-      invalidCode: "設定碼無效。",
-      close: "關閉",
-      enterFullscreen: "進入全螢幕",
-      exitFullscreen: "結束全螢幕",
-      enterLabel: "全螢幕",
-      exitLabel: "結束",
-      fullscreenFailed: "無法切換全螢幕："
-    },
-    fr: {
-      title: "Paramètres du bouton plein écran",
-      size: "Taille",
-      opacity: "Opacité",
-      style: "Style",
-      language: "Langue",
-      icon: "Icône",
-      text: "Texte",
-      restore: "Rétablir le plein écran après rechargement au premier clic sur la page",
-      keyboardAvoidance: "Activer l'adaptation au clavier sur ce site",
-      reset: "Réinitialiser la position du bouton",
-      copy: "Copier le code des paramètres",
-      copySuccess: "Code des paramètres copié.",
-      copyPrompt: "Copiez ce code de paramètres :",
-      import: "Importer un code de paramètres",
-      importPrompt: "Collez un code de paramètres :",
-      invalidCode: "Code de paramètres invalide.",
-      close: "Fermer",
-      enterFullscreen: "Passer en plein écran",
-      exitFullscreen: "Quitter le plein écran",
-      enterLabel: "Plein écran",
-      exitLabel: "Quitter",
-      fullscreenFailed: "Impossible de changer le mode plein écran :"
-    },
-    ru: {
-      title: "Настройки кнопки полноэкранного режима",
-      size: "Размер",
-      opacity: "Прозрачность",
-      style: "Стиль",
-      language: "Язык",
-      icon: "Значок",
-      text: "Текст",
-      restore: "Восстанавливать полноэкранный режим после перезагрузки при первом нажатии",
-      keyboardAvoidance: "Включить адаптацию к клавиатуре на этом сайте",
-      reset: "Сбросить положение кнопки",
-      copy: "Копировать код настроек",
-      copySuccess: "Код настроек скопирован.",
-      copyPrompt: "Скопируйте этот код настроек:",
-      import: "Импортировать код настроек",
-      importPrompt: "Вставьте код настроек:",
-      invalidCode: "Неверный код настроек.",
-      close: "Закрыть",
-      enterFullscreen: "Войти в полноэкранный режим",
-      exitFullscreen: "Выйти из полноэкранного режима",
-      enterLabel: "На весь экран",
-      exitLabel: "Выйти",
-      fullscreenFailed: "Не удалось изменить полноэкранный режим:"
-    },
-    es: {
-      title: "Ajustes del botón de pantalla completa",
-      size: "Tamaño",
-      opacity: "Opacidad",
-      style: "Estilo",
-      language: "Idioma",
-      icon: "Icono",
-      text: "Texto",
-      restore: "Restaurar pantalla completa tras recargar al tocar la página",
-      keyboardAvoidance: "Activar el ajuste al teclado en este sitio",
-      reset: "Restablecer la posición del botón",
-      copy: "Copiar código de ajustes",
-      copySuccess: "Código de ajustes copiado.",
-      copyPrompt: "Copia este código de ajustes:",
-      import: "Importar código de ajustes",
-      importPrompt: "Pega un código de ajustes:",
-      invalidCode: "El código de ajustes no es válido.",
-      close: "Cerrar",
-      enterFullscreen: "Entrar en pantalla completa",
-      exitFullscreen: "Salir de pantalla completa",
-      enterLabel: "Completa",
-      exitLabel: "Salir",
-      fullscreenFailed: "No se pudo cambiar a pantalla completa:"
-    },
-    ar: {
-      title: "إعدادات زر ملء الشاشة",
-      size: "الحجم",
-      opacity: "الشفافية",
-      style: "النمط",
-      language: "اللغة",
-      icon: "أيقونة",
-      text: "نص",
-      restore: "استعادة ملء الشاشة بعد إعادة التحميل عند أول نقرة على الصفحة",
-      keyboardAvoidance: "تفعيل التكيّف مع لوحة المفاتيح لهذا الموقع",
-      reset: "إعادة ضبط موضع الزر",
-      copy: "نسخ رمز الإعدادات",
-      copySuccess: "تم نسخ رمز الإعدادات.",
-      copyPrompt: "انسخ رمز الإعدادات هذا:",
-      import: "استيراد رمز الإعدادات",
-      importPrompt: "ألصق رمز الإعدادات:",
-      invalidCode: "رمز الإعدادات غير صالح.",
-      close: "إغلاق",
-      enterFullscreen: "الدخول إلى ملء الشاشة",
-      exitFullscreen: "الخروج من ملء الشاشة",
-      enterLabel: "ملء الشاشة",
-      exitLabel: "خروج",
-      fullscreenFailed: "تعذّر تغيير وضع ملء الشاشة:"
     }
   };
-  const languageOptions = [
-    ["en", "English"],
-    ["zh-CN", "简体中文"],
-    ["zh-TW", "繁體中文"],
-    ["fr", "Français"],
-    ["ru", "Русский"],
-    ["es", "Español"],
-    ["ar", "العربية"]
-  ];
   const html = document.documentElement;
   const vv = window.visualViewport;
   const vk = navigator.virtualKeyboard;
@@ -225,8 +96,7 @@
       size: num(c.size, 30, 80, 46),
       opacity: num(c.opacity, 0.2, 1, 0.94),
       mode: c.mode === "text" ? "text" : "icon",
-      language: c.language === "zh" ? "zh-CN" :
-        (Object.prototype.hasOwnProperty.call(text, c.language) ? c.language : "en"),
+      language: c.language === "zh" ? "zh" : "en",
       rx: num(c.rx ?? (Number.isFinite(c.x) ? c.x / innerWidth : null), 0, 1, 0.95),
       ry: num(c.ry ?? (Number.isFinite(c.y) ? c.y / innerHeight : null), 0, 1, 0.5),
       restoreFullscreen: c.restoreFullscreen === true
@@ -276,7 +146,8 @@
   const opacity = el("input", { type: "range", min: 0.2, max: 1, step: 0.05 });
   const mode = el("select", {}, el("option", { value: "icon" }), el("option", { value: "text" }));
   const language = el("select", {},
-    ...languageOptions.map(([value, label]) => el("option", { value, textContent: label }))
+    el("option", { value: "en", textContent: "English" }),
+    el("option", { value: "zh", textContent: "简体中文" })
   );
   const restore = el("input", { type: "checkbox" });
   const avoid = el("input", { type: "checkbox" });
@@ -320,12 +191,6 @@
 
   function localize() {
     const strings = text[cfg.language];
-    const locale = cfg.language === "zh-CN" ? "zh-Hans" :
-      cfg.language === "zh-TW" ? "zh-Hant" : cfg.language;
-    panel.dir = cfg.language === "ar" ? "rtl" : "ltr";
-    panel.lang = locale;
-    btn.dir = panel.dir;
-    btn.lang = locale;
     title.textContent = strings.title;
     sizeLabel.textContent = strings.size;
     opacityLabel.textContent = strings.opacity;

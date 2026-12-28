@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Android Browser Fullscreen Script (On-Screen Keyboard Support)
 // @namespace    https://github.com/zxy203659-creator/Android-tablet-one-click-full-screen-script
-// @version      6.2
-// @description  Prefer native keyboard resizing and add only the lift needed to reveal chat inputs.
+// @version      0.6.1
+// @description  Keep chat inputs visible with a minimal keyboard-aware page lift.
 // @match        *://*/*
 // @run-at       document-idle
 // @grant        none
@@ -283,46 +283,27 @@
       /^(text|search|email|url|tel|number)$/i.test(target.type);
   }
 
-  function measureKeyboard() {
-    const editor = isEditable(activeEditor) ? activeEditor : document.activeElement;
-    if (!editor || !editor.isConnected || !isEditable(editor)) {
-      return { height: 0, top: viewport ? viewport.offsetTop + viewport.height : window.innerHeight };
-    }
-
-    const layoutHeight = Math.max(window.innerHeight || 0, html.clientHeight || 0);
-    const visibleTop = viewport ? viewport.offsetTop : 0;
-    const visibleBottom = viewport ? visibleTop + viewport.height : layoutHeight;
-    const viewportCutoff = Math.max(0, layoutHeight - visibleBottom);
-    const keyboardRect = virtualKeyboard?.boundingRect;
-    const apiHeight = keyboardRect && Number.isFinite(keyboardRect.height)
-      ? Math.max(0, keyboardRect.height)
-      : 0;
-
-    let keyboardTop = viewportCutoff >= MIN_KEYBOARD_HEIGHT ? visibleBottom : layoutHeight;
-    if (apiHeight >= MIN_KEYBOARD_HEIGHT && Number.isFinite(keyboardRect.top)) {
-      keyboardTop = Math.min(keyboardTop, keyboardRect.top);
-    }
-
-    const height = Math.max(0, layoutHeight - keyboardTop);
-    return {
-      height: height >= MIN_KEYBOARD_HEIGHT ? Math.max(height, apiHeight) : 0,
-      top: Math.min(keyboardTop, layoutHeight - apiHeight)
-    };
+  function measureKeyboardHeight() {
+    const viewportBottom = viewport
+      ? viewport.height + viewport.offsetTop
+      : window.innerHeight;
+    const viewportDifference = Math.max(0, (window.innerHeight || html.clientHeight) - viewportBottom);
+    const apiHeight = virtualKeyboard?.boundingRect?.height || 0;
+    return Math.max(viewportDifference, apiHeight);
   }
 
-  function computeRequiredLift(keyboard, editorRect) {
-    if (!keyboard || keyboard.height < MIN_KEYBOARD_HEIGHT) return 0;
+  function computeRequiredLift(keyboardHeight) {
+    const editor = isEditable(activeEditor) ? activeEditor : document.activeElement;
+    if (!editor || !editor.isConnected || !isEditable(editor)) return 0;
 
     const visibleTop = viewport ? viewport.offsetTop : 0;
-    const baseTop = editorRect.top + currentLift;
-    const baseBottom = editorRect.bottom + currentLift;
-    const safeBottom = Math.min(
-      viewport ? visibleTop + viewport.height : window.innerHeight,
-      keyboard.top
-    ) - KEYBOARD_GAP;
-    const needed = baseBottom - safeBottom;
+    const visibleBottom = visibleTop + (viewport ? viewport.height : window.innerHeight);
+    const rect = editor.getBoundingClientRect();
+    const baseTop = rect.top + currentLift;
+    const baseBottom = rect.bottom + currentLift;
+    const needed = baseBottom - (visibleBottom - KEYBOARD_GAP);
     const maxBeforeTopClip = baseTop - (visibleTop + TOP_GAP);
-    return Math.max(0, Math.min(needed, keyboard.height, Math.max(0, maxBeforeTopClip)));
+    return Math.max(0, Math.min(needed, keyboardHeight, Math.max(0, maxBeforeTopClip)));
   }
 
   function beginLiftSession() {
@@ -413,23 +394,18 @@
     root.style.top = `${Math.round(y - half)}px`;
   }
 
-  function keepEditorVisible(keyboard) {
+  function keepEditorVisible() {
     const editor = activeEditor;
     if (!editor || !editor.isConnected || !isEditable(editor)) return;
     const visibleTop = viewport ? viewport.offsetTop : 0;
-    const visibleBottom = Math.min(
-      visibleTop + (viewport ? viewport.height : window.innerHeight),
-      keyboard && keyboard.height >= MIN_KEYBOARD_HEIGHT
-        ? keyboard.top
-        : Number.POSITIVE_INFINITY
-    );
+    const visibleBottom = visibleTop + (viewport ? viewport.height : window.innerHeight);
     const rect = editor.getBoundingClientRect();
     if (rect.bottom > visibleBottom - KEYBOARD_GAP || rect.top < visibleTop + TOP_GAP) {
       editor.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "auto" });
     }
   }
 
-  function scheduleEditorVisibility(keyboard) {
+  function scheduleEditorVisibility() {
     const height = viewport ? viewport.height : window.innerHeight;
     stableFrames = Math.abs(height - lastViewportHeight) < 2 ? stableFrames + 1 : 0;
     lastViewportHeight = height;
@@ -437,7 +413,7 @@
       if (!scrollFrame) {
         scrollFrame = requestAnimationFrame(() => {
           scrollFrame = 0;
-          scheduleEditorVisibility(keyboard);
+          scheduleEditorVisibility();
         });
       }
       return;
@@ -445,7 +421,7 @@
     if (!scrollFrame) {
       scrollFrame = requestAnimationFrame(() => {
         scrollFrame = 0;
-        keepEditorVisible(keyboard);
+        keepEditorVisible();
       });
     }
   }
@@ -453,15 +429,11 @@
   function update() {
     frame = 0;
     const fullscreen = Boolean(document.fullscreenElement);
-    const keyboard = measureKeyboard();
+    const keyboardHeight = measureKeyboardHeight();
     updateButton(fullscreen);
-    if (fullscreen && keyboard.height >= MIN_KEYBOARD_HEIGHT) {
-      const editor = isEditable(activeEditor) ? activeEditor : document.activeElement;
-      const rect = isEditable(editor) ? editor.getBoundingClientRect() : null;
-      const lift = rect ? computeRequiredLift(keyboard, rect) : 0;
-      setLiftTarget(lift);
-      if (lift > 0) scheduleEditorVisibility(keyboard);
-      else stableFrames = 0;
+    if (fullscreen && keyboardHeight >= MIN_KEYBOARD_HEIGHT) {
+      setLiftTarget(computeRequiredLift(keyboardHeight));
+      scheduleEditorVisibility();
     } else {
       stableFrames = 0;
       setLiftTarget(0);

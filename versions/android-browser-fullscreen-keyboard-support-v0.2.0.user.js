@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Android Browser Fullscreen Script (On-Screen Keyboard Support)
 // @namespace    https://github.com/zxy203659-creator/Android-tablet-one-click-full-screen-script
-// @version      2
+// @version      0.2.0
 // @description  Toggle full-screen mode and fit chat pages above the Android keyboard.
 // @match        *://*/*
 // @run-at       document-idle

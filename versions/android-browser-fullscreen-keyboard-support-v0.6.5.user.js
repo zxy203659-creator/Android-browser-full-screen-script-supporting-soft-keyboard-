@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Android Browser Fullscreen Script (On-Screen Keyboard Support)
 // @namespace    https://github.com/zxy203659-creator/Android-tablet-one-click-full-screen-script
-// @version      6.4
+// @version      0.6.5
 // @description  Lift the chat panel above the Android keyboard without moving only its input.
 // @match        *://*/*
 // @run-at       document-idle
@@ -21,6 +21,7 @@
   const LONG_PRESS_MS = 500;
   const EDGE_GAP = 8;
   const CHAT_FRAME_GAP = 12;
+  const CHAT_EDITOR_MIN_POSITION = 0.55;
   const KEYBOARD_LERP = 0.35;
   const html = document.documentElement;
   const viewport = window.visualViewport;
@@ -274,7 +275,8 @@
 
   function isEditable(target) {
     if (!(target instanceof HTMLElement)) return false;
-    if (target.isContentEditable || target.getAttribute("role") === "textbox") return true;
+    const role = target.getAttribute("role");
+    if (target.isContentEditable || role === "textbox" || role === "searchbox") return true;
     if (target instanceof HTMLTextAreaElement) return !target.disabled && !target.readOnly;
     return target instanceof HTMLInputElement && !target.disabled && !target.readOnly &&
       /^(text|search|email|url|tel|number)$/i.test(target.type);
@@ -289,8 +291,24 @@
     return { layoutHeight, visibleTop, visibleBottom };
   }
 
-  function captureFocusBaseline() {
-    return getViewportState();
+  function captureFocusBaseline(editor) {
+    const state = getViewportState();
+    const editorRect = editor?.getBoundingClientRect();
+    return {
+      ...state,
+      editorBottom: editorRect?.bottom ?? null
+    };
+  }
+
+  function isChatComposer(editor) {
+    if (!editor || editor.type === "search" || editor.getAttribute("role") === "searchbox") {
+      return false;
+    }
+    if (!focusBaseline || !Number.isFinite(focusBaseline.editorBottom)) return false;
+    const baselineHeight = focusBaseline.visibleBottom - focusBaseline.visibleTop;
+    if (baselineHeight <= 0) return false;
+    return focusBaseline.editorBottom >=
+      focusBaseline.visibleTop + baselineHeight * CHAT_EDITOR_MIN_POSITION;
   }
 
   function measureKeyboard() {
@@ -339,7 +357,7 @@
       node = node.parentElement;
     }
 
-    return html;
+    return null;
   }
 
   function computePageLift(keyboard, frameRect) {
@@ -444,8 +462,12 @@
     updateButton(fullscreen);
     if (fullscreen && keyboard.height >= MIN_KEYBOARD_HEIGHT) {
       const editor = isEditable(activeEditor) ? activeEditor : document.activeElement;
-      const chatFrame = isEditable(editor) ? findChatFrame(editor) : html;
-      setLiftTarget(computePageLift(keyboard, chatFrame.getBoundingClientRect()));
+      const chatFrame = isEditable(editor) && isChatComposer(editor)
+        ? findChatFrame(editor)
+        : null;
+      setLiftTarget(chatFrame
+        ? computePageLift(keyboard, chatFrame.getBoundingClientRect())
+        : 0);
     } else {
       setLiftTarget(0);
     }
@@ -664,7 +686,7 @@
 
   document.addEventListener("focusin", (event) => {
     if (!isEditable(event.target)) return;
-    if (!focusBaseline) focusBaseline = captureFocusBaseline();
+    if (activeEditor !== event.target) focusBaseline = captureFocusBaseline(event.target);
     activeEditor = event.target;
     scheduleUpdate();
   }, true);

@@ -1,6 +1,6 @@
 # Code Guide
 
-This guide describes the current `android-browser-fullscreen-keyboard-support-v7.2.user.js` implementation.
+This guide describes the current `android-browser-fullscreen-keyboard-support-v0.8.1.user.js` implementation.
 
 ## Startup and UI
 
