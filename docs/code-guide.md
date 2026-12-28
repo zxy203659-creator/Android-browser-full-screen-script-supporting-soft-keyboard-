@@ -1,12 +1,12 @@
 # Code Guide
 
-This guide describes the current `android-browser-fullscreen-keyboard-support-v7.0.user.js` implementation.
+This guide describes the current `android-browser-fullscreen-keyboard-support-v7.1.user.js` implementation.
 
 ## Startup and UI
 
 The userscript runs in the top-level page and exits inside frames. It creates a floating fullscreen button and settings panel in a Shadow DOM, which helps isolate the controls from site CSS. The panel is built with DOM methods and a constructed stylesheet, with a regular `<style>` fallback for browsers that do not support adopted stylesheets.
 
-Button appearance and position are stored through the userscript manager's `GM_getValue` and `GM_setValue` APIs when available. Otherwise, the script falls back to site-local storage. The keyboard-avoidance setting is stored per site.
+Button appearance, position, and interface language are stored through the userscript manager's `GM_getValue` and `GM_setValue` APIs when available. Otherwise, the script falls back to site-local storage. The keyboard-avoidance setting is stored per site. The settings panel and floating button labels support English and Simplified Chinese; changing languages updates the visible labels and persists the selection.
 
 ## Keyboard measurement
 
