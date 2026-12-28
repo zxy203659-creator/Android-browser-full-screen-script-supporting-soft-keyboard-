@@ -1,6 +1,6 @@
 # Code Guide
 
-This guide describes the current `android-tablet-keyboard-aware-fullscreen-v7.0.user.js` implementation.
+This guide describes the current `android-browser-fullscreen-keyboard-support-v7.0.user.js` implementation.
 
 ## Startup and UI
 

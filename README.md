@@ -1,4 +1,4 @@
-# Android Tablet Keyboard-Aware Fullscreen
+# Android Browser Fullscreen Script (On-Screen Keyboard Support)
 
 A Tampermonkey userscript for Android tablets that combines one-tap browser fullscreen with virtual-keyboard-aware chat layout fitting.
 
@@ -13,7 +13,7 @@ Unlike scripts that always translate the whole page or only scroll the focused i
 **Use v7.0.** Older releases are archived for history and comparison; they are not the recommended version.
 
 1. Install Tampermonkey or another userscript manager that supports userscripts.
-2. Open [`android-tablet-keyboard-aware-fullscreen-v7.0.user.js`](android-tablet-keyboard-aware-fullscreen-v7.0.user.js) and install it.
+2. Open [`android-browser-fullscreen-keyboard-support-v7.0.user.js`](android-browser-fullscreen-keyboard-support-v7.0.user.js) and install it.
 3. Open a supported chat page and tap the floating button to enter fullscreen.
 4. Focus the chat input and open the Android keyboard. The script measures the keyboard and tries to keep the input area visible.
 5. Tap the floating button again to leave fullscreen.
@@ -75,7 +75,7 @@ Version numbers follow the project's release policy: major improvements use inte
 | Follow-up | v6.4.1 | Ignore top/search inputs and avoid unsafe whole-page fallback |
 | Rewrite | **v7.0** | Use Virtual Keyboard overlay mode and verified, progressively targeted fitting strategies |
 
-Previous scripts are archived in [`versions/`](versions/). The current installable version is [`android-tablet-keyboard-aware-fullscreen-v7.0.user.js`](android-tablet-keyboard-aware-fullscreen-v7.0.user.js).
+Previous scripts are archived in [`versions/`](versions/). The current installable version is [`android-browser-fullscreen-keyboard-support-v7.0.user.js`](android-browser-fullscreen-keyboard-support-v7.0.user.js).
 
 ## License
 

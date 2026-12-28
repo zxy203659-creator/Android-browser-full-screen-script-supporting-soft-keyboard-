@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         Android Tablet One-Click Full-Screen Script
+// @name         Android Browser Fullscreen Script (On-Screen Keyboard Support)
 // @namespace    https://github.com/zxy203659-creator/Android-tablet-one-click-full-screen-script
 // @version      3
 // @description  Add a draggable full-screen control and fit chat pages above the Android keyboard.

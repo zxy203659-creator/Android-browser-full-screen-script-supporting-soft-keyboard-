@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Android Tablet Keyboard-Aware Fullscreen
+// @name         Android Browser Fullscreen Script (On-Screen Keyboard Support)
 // @namespace    https://github.com/zxy203659-creator/Android-tablet-one-click-full-screen-script
-// @version      6.4
-// @description  Lift the chat panel above the Android keyboard without moving only its input.
+// @version      6.1
+// @description  Keep chat inputs visible with a minimal keyboard-aware page lift.
 // @match        *://*/*
 // @run-at       document-idle
 // @grant        none
@@ -20,7 +20,8 @@
   const MIN_KEYBOARD_HEIGHT = 100;
   const LONG_PRESS_MS = 500;
   const EDGE_GAP = 8;
-  const CHAT_FRAME_GAP = 12;
+  const KEYBOARD_GAP = 12;
+  const TOP_GAP = 12;
   const KEYBOARD_LERP = 0.35;
   const html = document.documentElement;
   const viewport = window.visualViewport;
@@ -214,7 +215,6 @@
   let buttonY = Number.isFinite(settings.y) ? settings.y : initial.y;
   let frame = 0;
   let activeEditor = null;
-  let focusBaseline = null;
   let pointerStart = null;
   let dragged = false;
   let longPressTimer = 0;
@@ -227,6 +227,9 @@
   let originalTransform = "";
   let originalTransformPriority = "";
   let baseTransform = "";
+  let stableFrames = 0;
+  let lastViewportHeight = 0;
+  let scrollFrame = 0;
 
   function currentConfig() {
     return {
@@ -280,73 +283,27 @@
       /^(text|search|email|url|tel|number)$/i.test(target.type);
   }
 
-  function getViewportState() {
-    const layoutHeight = Math.max(window.innerHeight || 0, html.clientHeight || 0);
-    const visibleTop = viewport ? viewport.offsetTop : 0;
-    const visibleBottom = viewport
-      ? visibleTop + viewport.height
-      : layoutHeight;
-    return { layoutHeight, visibleTop, visibleBottom };
+  function measureKeyboardHeight() {
+    const viewportBottom = viewport
+      ? viewport.height + viewport.offsetTop
+      : window.innerHeight;
+    const viewportDifference = Math.max(0, (window.innerHeight || html.clientHeight) - viewportBottom);
+    const apiHeight = virtualKeyboard?.boundingRect?.height || 0;
+    return Math.max(viewportDifference, apiHeight);
   }
 
-  function captureFocusBaseline() {
-    return getViewportState();
-  }
-
-  function measureKeyboard() {
+  function computeRequiredLift(keyboardHeight) {
     const editor = isEditable(activeEditor) ? activeEditor : document.activeElement;
-    if (!editor || !editor.isConnected || !isEditable(editor)) {
-      return { height: 0, top: 0, visibleBottom: 0 };
-    }
+    if (!editor || !editor.isConnected || !isEditable(editor)) return 0;
 
-    const { layoutHeight, visibleBottom } = getViewportState();
-    const viewportCutoff = Math.max(0, layoutHeight - visibleBottom);
-    const keyboardRect = virtualKeyboard?.boundingRect;
-    const apiHeight = keyboardRect && Number.isFinite(keyboardRect.height)
-      ? Math.max(0, keyboardRect.height)
-      : 0;
-    const baselineShrink = focusBaseline
-      ? Math.max(
-        0,
-        focusBaseline.layoutHeight - layoutHeight,
-        focusBaseline.visibleBottom - visibleBottom
-      )
-      : 0;
-    const inferredHeight = Math.max(viewportCutoff, baselineShrink);
-
-    if (apiHeight >= MIN_KEYBOARD_HEIGHT && Number.isFinite(keyboardRect.top)) {
-      const top = Math.max(0, Math.min(layoutHeight, keyboardRect.top));
-      return { height: apiHeight, top, visibleBottom };
-    }
-
-    if (inferredHeight < MIN_KEYBOARD_HEIGHT) {
-      return { height: 0, top: visibleBottom, visibleBottom };
-    }
-
-    return { height: inferredHeight, top: visibleBottom, visibleBottom };
-  }
-
-  function findChatFrame(editor) {
-    const viewportWidth = viewport ? viewport.width : window.innerWidth;
-    const viewportHeight = viewport ? viewport.height : window.innerHeight;
-    const minimumWidth = Math.max(240, viewportWidth * 0.55);
-    const minimumHeight = Math.max(180, viewportHeight * 0.35);
-    let node = editor.parentElement;
-
-    while (node && node !== document.body && node !== html) {
-      const rect = node.getBoundingClientRect();
-      if (rect.width >= minimumWidth && rect.height >= minimumHeight) return node;
-      node = node.parentElement;
-    }
-
-    return html;
-  }
-
-  function computePageLift(keyboard, frameRect) {
-    if (!keyboard || keyboard.height < MIN_KEYBOARD_HEIGHT || !frameRect) return 0;
-    const frameBottom = frameRect.bottom + currentLift;
-    const overlap = frameBottom - keyboard.top;
-    return overlap > 1 ? overlap + CHAT_FRAME_GAP : 0;
+    const visibleTop = viewport ? viewport.offsetTop : 0;
+    const visibleBottom = visibleTop + (viewport ? viewport.height : window.innerHeight);
+    const rect = editor.getBoundingClientRect();
+    const baseTop = rect.top + currentLift;
+    const baseBottom = rect.bottom + currentLift;
+    const needed = baseBottom - (visibleBottom - KEYBOARD_GAP);
+    const maxBeforeTopClip = baseTop - (visibleTop + TOP_GAP);
+    return Math.max(0, Math.min(needed, keyboardHeight, Math.max(0, maxBeforeTopClip)));
   }
 
   function beginLiftSession() {
@@ -361,14 +318,14 @@
   function applyLift(value) {
     if (!liftActive) return;
     if (value > 0) {
-      const transform = `translate3d(0, ${-value}px, 0) ${baseTransform}`.trim();
+      const transform = `${baseTransform} translateY(${-value}px)`.trim();
       html.style.setProperty("transform", transform, "important");
     } else if (originalTransform) {
       html.style.setProperty("transform", originalTransform, originalTransformPriority);
     } else {
       html.style.removeProperty("transform");
     }
-    root.style.transform = value > 0 ? `translate3d(0, ${value}px, 0)` : "";
+    root.style.transform = value > 0 ? `translateY(${value}px)` : "";
   }
 
   function finishLiftSession() {
@@ -437,16 +394,48 @@
     root.style.top = `${Math.round(y - half)}px`;
   }
 
+  function keepEditorVisible() {
+    const editor = activeEditor;
+    if (!editor || !editor.isConnected || !isEditable(editor)) return;
+    const visibleTop = viewport ? viewport.offsetTop : 0;
+    const visibleBottom = visibleTop + (viewport ? viewport.height : window.innerHeight);
+    const rect = editor.getBoundingClientRect();
+    if (rect.bottom > visibleBottom - KEYBOARD_GAP || rect.top < visibleTop + TOP_GAP) {
+      editor.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "auto" });
+    }
+  }
+
+  function scheduleEditorVisibility() {
+    const height = viewport ? viewport.height : window.innerHeight;
+    stableFrames = Math.abs(height - lastViewportHeight) < 2 ? stableFrames + 1 : 0;
+    lastViewportHeight = height;
+    if (stableFrames < 2) {
+      if (!scrollFrame) {
+        scrollFrame = requestAnimationFrame(() => {
+          scrollFrame = 0;
+          scheduleEditorVisibility();
+        });
+      }
+      return;
+    }
+    if (!scrollFrame) {
+      scrollFrame = requestAnimationFrame(() => {
+        scrollFrame = 0;
+        keepEditorVisible();
+      });
+    }
+  }
+
   function update() {
     frame = 0;
     const fullscreen = Boolean(document.fullscreenElement);
-    const keyboard = measureKeyboard();
+    const keyboardHeight = measureKeyboardHeight();
     updateButton(fullscreen);
-    if (fullscreen && keyboard.height >= MIN_KEYBOARD_HEIGHT) {
-      const editor = isEditable(activeEditor) ? activeEditor : document.activeElement;
-      const chatFrame = isEditable(editor) ? findChatFrame(editor) : html;
-      setLiftTarget(computePageLift(keyboard, chatFrame.getBoundingClientRect()));
+    if (fullscreen && keyboardHeight >= MIN_KEYBOARD_HEIGHT) {
+      setLiftTarget(computeRequiredLift(keyboardHeight));
+      scheduleEditorVisibility();
     } else {
+      stableFrames = 0;
       setLiftTarget(0);
     }
   }
@@ -664,7 +653,6 @@
 
   document.addEventListener("focusin", (event) => {
     if (!isEditable(event.target)) return;
-    if (!focusBaseline) focusBaseline = captureFocusBaseline();
     activeEditor = event.target;
     scheduleUpdate();
   }, true);
@@ -673,7 +661,6 @@
     window.setTimeout(() => {
       if (!isEditable(document.activeElement)) {
         activeEditor = null;
-        focusBaseline = null;
         scheduleUpdate();
       }
     }, 80);

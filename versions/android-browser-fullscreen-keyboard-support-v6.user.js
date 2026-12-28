@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Android Tablet Keyboard-Aware Fullscreen
+// @name         Android Browser Fullscreen Script (On-Screen Keyboard Support)
 // @namespace    https://github.com/zxy203659-creator/Android-tablet-one-click-full-screen-script
-// @version      6.3
-// @description  Lift the whole page only when the keyboard overlays visible page content.
+// @version      6
+// @description  Lift the page to make chat inputs visible above the Android keyboard.
 // @match        *://*/*
 // @run-at       document-idle
 // @grant        none
@@ -20,6 +20,8 @@
   const MIN_KEYBOARD_HEIGHT = 100;
   const LONG_PRESS_MS = 500;
   const EDGE_GAP = 8;
+  const KEYBOARD_GAP = 12;
+  const TOP_GAP = 12;
   const KEYBOARD_LERP = 0.35;
   const html = document.documentElement;
   const viewport = window.visualViewport;
@@ -225,6 +227,9 @@
   let originalTransform = "";
   let originalTransformPriority = "";
   let baseTransform = "";
+  let stableFrames = 0;
+  let lastViewportHeight = 0;
+  let scrollFrame = 0;
 
   function currentConfig() {
     return {
@@ -278,40 +283,17 @@
       /^(text|search|email|url|tel|number)$/i.test(target.type);
   }
 
-  function measureKeyboard() {
-    const editor = isEditable(activeEditor) ? activeEditor : document.activeElement;
-    if (!editor || !editor.isConnected || !isEditable(editor)) {
-      return { height: 0, overlap: 0 };
-    }
-
-    const layoutHeight = Math.max(window.innerHeight || 0, html.clientHeight || 0);
-    const visibleTop = viewport ? viewport.offsetTop : 0;
-    const visibleBottom = viewport ? visibleTop + viewport.height : layoutHeight;
-    const viewportCutoff = Math.max(0, layoutHeight - visibleBottom);
-    const keyboardRect = virtualKeyboard?.boundingRect;
-    const apiHeight = keyboardRect && Number.isFinite(keyboardRect.height)
-      ? Math.max(0, keyboardRect.height)
-      : 0;
-    const hasKeyboardSignal = apiHeight >= MIN_KEYBOARD_HEIGHT ||
-      viewportCutoff >= MIN_KEYBOARD_HEIGHT;
-    if (!hasKeyboardSignal) return { height: 0, overlap: 0 };
-
-    const keyboardTop = apiHeight >= MIN_KEYBOARD_HEIGHT &&
-      Number.isFinite(keyboardRect.top)
-      ? Math.max(visibleTop, Math.min(layoutHeight, keyboardRect.top))
-      : visibleBottom;
-    const keyboardHeight = Math.max(apiHeight, viewportCutoff, layoutHeight - keyboardTop);
-    const overlap = Math.max(0, visibleBottom - keyboardTop);
-    return {
-      height: keyboardHeight >= MIN_KEYBOARD_HEIGHT ? keyboardHeight : 0,
-      overlap: overlap >= MIN_KEYBOARD_HEIGHT ? overlap : 0
-    };
+  function measureKeyboardHeight() {
+    const viewportBottom = viewport
+      ? viewport.height + viewport.offsetTop
+      : window.innerHeight;
+    const viewportDifference = Math.max(0, (window.innerHeight || html.clientHeight) - viewportBottom);
+    const apiHeight = virtualKeyboard?.boundingRect?.height || 0;
+    return Math.max(viewportDifference, apiHeight);
   }
 
-  function computePageLift(keyboard) {
-    return keyboard && keyboard.height >= MIN_KEYBOARD_HEIGHT
-      ? keyboard.overlap
-      : 0;
+  function computeRequiredLift(keyboardHeight) {
+    return keyboardHeight;
   }
 
   function beginLiftSession() {
@@ -326,18 +308,17 @@
   function applyLift(value) {
     if (!liftActive) return;
     if (value > 0) {
-      const transform = `translate3d(0, ${-value}px, 0) ${baseTransform}`.trim();
+      const transform = `${baseTransform} translateY(${-value}px)`.trim();
       html.style.setProperty("transform", transform, "important");
     } else if (originalTransform) {
       html.style.setProperty("transform", originalTransform, originalTransformPriority);
     } else {
       html.style.removeProperty("transform");
     }
-    root.style.transform = value > 0 ? `translate3d(0, ${value}px, 0)` : "";
+    root.style.transform = value > 0 ? `translateY(${value}px)` : "";
   }
 
   function finishLiftSession() {
-    if (!liftActive) return;
     if (originalTransform) {
       html.style.setProperty("transform", originalTransform, originalTransformPriority);
     } else {
@@ -402,14 +383,48 @@
     root.style.top = `${Math.round(y - half)}px`;
   }
 
+  function keepEditorVisible() {
+    const editor = activeEditor;
+    if (!editor || !editor.isConnected || !isEditable(editor)) return;
+    const visibleTop = viewport ? viewport.offsetTop : 0;
+    const visibleBottom = visibleTop + (viewport ? viewport.height : window.innerHeight);
+    const rect = editor.getBoundingClientRect();
+    if (rect.bottom > visibleBottom - KEYBOARD_GAP || rect.top < visibleTop + TOP_GAP) {
+      editor.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "auto" });
+    }
+  }
+
+  function scheduleEditorVisibility() {
+    const height = viewport ? viewport.height : window.innerHeight;
+    stableFrames = Math.abs(height - lastViewportHeight) < 2 ? stableFrames + 1 : 0;
+    lastViewportHeight = height;
+    if (stableFrames < 2) {
+      if (!scrollFrame) {
+        scrollFrame = requestAnimationFrame(() => {
+          scrollFrame = 0;
+          scheduleEditorVisibility();
+        });
+      }
+      return;
+    }
+    if (!scrollFrame) {
+      scrollFrame = requestAnimationFrame(() => {
+        scrollFrame = 0;
+        keepEditorVisible();
+      });
+    }
+  }
+
   function update() {
     frame = 0;
     const fullscreen = Boolean(document.fullscreenElement);
-    const keyboard = measureKeyboard();
+    const keyboardHeight = measureKeyboardHeight();
     updateButton(fullscreen);
-    if (fullscreen && keyboard.height >= MIN_KEYBOARD_HEIGHT) {
-      setLiftTarget(computePageLift(keyboard));
+    if (fullscreen && keyboardHeight >= MIN_KEYBOARD_HEIGHT) {
+      setLiftTarget(computeRequiredLift(keyboardHeight));
+      scheduleEditorVisibility();
     } else {
+      stableFrames = 0;
       setLiftTarget(0);
     }
   }

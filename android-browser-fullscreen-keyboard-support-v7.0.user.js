@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         Android Tablet Keyboard-Aware Fullscreen
+// @name         Android Browser Fullscreen Script (On-Screen Keyboard Support)
 // @namespace    https://github.com/zxy203659-creator/Android-tablet-one-click-full-screen-script
 // @version      7.0
 // @description  One-tap fullscreen for Android browsers that keeps the focused input above the virtual keyboard.
@@ -10,8 +10,8 @@
 // @grant        GM_setValue
 // @license      Unlicense
 // @homepageURL  https://github.com/zxy203659-creator/Android-tablet-one-click-full-screen-script
-// @updateURL    https://raw.githubusercontent.com/zxy203659-creator/Android-tablet-one-click-full-screen-script/Default-branch/android-tablet-keyboard-aware-fullscreen-v7.0.user.js
-// @downloadURL  https://raw.githubusercontent.com/zxy203659-creator/Android-tablet-one-click-full-screen-script/Default-branch/android-tablet-keyboard-aware-fullscreen-v7.0.user.js
+// @updateURL    https://raw.githubusercontent.com/zxy203659-creator/Android-tablet-one-click-full-screen-script/Default-branch/android-browser-fullscreen-keyboard-support-v7.0.user.js
+// @downloadURL  https://raw.githubusercontent.com/zxy203659-creator/Android-tablet-one-click-full-screen-script/Default-branch/android-browser-fullscreen-keyboard-support-v7.0.user.js
 // ==/UserScript==
 
 (function () {
