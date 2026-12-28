@@ -6,14 +6,14 @@ A Tampermonkey userscript for Android tablets that combines one-tap browser full
 
 Many fullscreen scripts hide browser chrome but do not help when Android's on-screen keyboard covers a chat composer. The result is a fullscreen chat page where you cannot see what you are typing. This project focuses on that gap: keep the active composer and its surrounding chat content usable while the keyboard is open.
 
-Unlike scripts that always translate the whole page or only scroll the focused input into view, v0.8.1 measures the keyboard and tries several increasingly targeted layout adjustments. It first attempts to resize a suitable app container, then considers a fixed/sticky composer, scrolling, and finally moving only the composer area. It checks the resulting geometry after each attempt and restores its temporary style changes when keyboard fitting is no longer needed. The interface supports all six United Nations official languages: Arabic, Chinese, English, French, Russian, and Spanish. Chinese is available in both Simplified and Traditional forms, for seven selectable options total.
+Unlike scripts that always translate the whole page or only scroll the focused input into view, v0.8.2 measures the keyboard and tries several increasingly targeted layout adjustments. It first attempts to resize a suitable app container, then considers a fixed/sticky composer, scrolling, and finally moving only the composer area. It preserves locked ancestor scroll positions and existing CSS translations so the focused input does not get stranded or disappear. The interface supports all six United Nations official languages: Arabic, Chinese, English, French, Russian, and Spanish. Chinese is available in both Simplified and Traditional forms, for seven selectable options total.
 
 ## Install the recommended version
 
-**Use v0.8.1.** Older releases are archived for history and comparison; they are not the recommended version.
+**Use v0.8.2.** Older releases are archived for history and comparison; they are not the recommended version.
 
 1. Install Tampermonkey or another userscript manager that supports userscripts.
-2. Open [`android-browser-fullscreen-keyboard-support-v0.8.1.user.js`](android-browser-fullscreen-keyboard-support-v0.8.1.user.js) and install it.
+2. Open [`android-browser-fullscreen-keyboard-support-v0.8.2.user.js`](android-browser-fullscreen-keyboard-support-v0.8.2.user.js) and install it.
 3. Open a supported chat page and tap the floating button to enter fullscreen.
 4. Focus the chat input and open the Android keyboard. The script measures the keyboard and tries to keep the input area visible.
 5. Tap the floating button again to leave fullscreen.
@@ -34,7 +34,7 @@ The long-press panel is a settings panel, **not** a browser developer-tools or d
 
 When the Virtual Keyboard API is available, the script enables overlay mode in fullscreen to read the keyboard rectangle. Otherwise, it checks whether `VisualViewport` indicates that the keyboard covers part of the page; pinch-zoom changes are excluded from that fallback.
 
-If the active input is covered, v0.8.1 tries these strategies in order and verifies whether the composer becomes visible:
+If the active input is covered, v0.8.2 tries these strategies in order and verifies whether the composer becomes visible:
 
 1. Resize a large app container so the site's own layout can reflow.
 2. Move a fixed or sticky composer bar.
@@ -75,9 +75,10 @@ The release numbers use `0.major.patch`: substantial milestones increment the mi
 | Follow-up | v0.6.5 | Ignore top/search inputs and avoid unsafe whole-page fallback |
 | Rewrite | v0.7.0 | Use Virtual Keyboard overlay mode and verified, progressively targeted fitting strategies |
 | Refinement | v0.8.0 | Add a persistent English / Simplified Chinese interface-language switch |
-| Refinement | **v0.8.1** | Add all UN official languages, including both Chinese scripts and RTL Arabic layout |
+| Refinement | v0.8.1 | Add all UN official languages, including both Chinese scripts and RTL Arabic layout |
+| Fix | **v0.8.2** | Preserve locked scroll positions and existing translations to prevent the input from disappearing |
 
-Previous scripts are archived in [`versions/`](versions/). The current installable version is [`android-browser-fullscreen-keyboard-support-v0.8.1.user.js`](android-browser-fullscreen-keyboard-support-v0.8.1.user.js).
+Previous scripts are archived in [`versions/`](versions/). The current installable version is [`android-browser-fullscreen-keyboard-support-v0.8.2.user.js`](android-browser-fullscreen-keyboard-support-v0.8.2.user.js).
 
 ## License
 

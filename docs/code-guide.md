@@ -1,6 +1,6 @@
 # Code Guide
 
-This guide describes the current `android-browser-fullscreen-keyboard-support-v0.8.1.user.js` implementation.
+This guide describes the current `android-browser-fullscreen-keyboard-support-v0.8.2.user.js` implementation.
 
 ## Startup and UI
 
@@ -25,7 +25,7 @@ Fitting attempts run from less targeted layout changes to a last-resort composer
 3. Add temporary bottom padding and scroll the nearest scroll container.
 4. Translate the composer area and raise its stacking order.
 
-The script measures the composer after each attempted adjustment. Failed attempts are reverted before the next strategy is tried. Successful style changes are stored with their original values and priorities, then restored when fitting is no longer required.
+The script measures the composer after each attempted adjustment. Failed attempts are reverted before the next strategy is tried. Successful style changes are stored with their original values and priorities, then restored when fitting is no longer required. Before adjusting the page, it records scroll positions on non-scrollable ancestors and restores them between fitting passes so an adjustment cannot strand the focused input. Reversion also checks that the site has not changed a style value since the script applied it, and vertical translations are composed with any existing CSS `translate`.
 
 ## Update scheduling and restoration
 
