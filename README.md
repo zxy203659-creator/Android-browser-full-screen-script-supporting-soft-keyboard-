@@ -1,71 +1,81 @@
 # Android Tablet Keyboard-Aware Fullscreen
 
-A Tampermonkey userscript focused on one frustrating Android tablet problem: when a virtual keyboard opens over a fullscreen AI chat page, the chat composer and the conversation can be hidden behind it.
+A Tampermonkey userscript for Android tablets that combines one-tap browser fullscreen with virtual-keyboard-aware chat layout fitting.
 
-This project began because many fullscreen and floating-button scripts handle the fullscreen control, but do not adapt the page to Android's on-screen keyboard. The goal here is to keep the active chat input reachable without blindly moving the whole page by the keyboard's full height.
+## Why this project exists
 
-## Why use this script?
+Many fullscreen scripts hide browser chrome but do not help when Android's on-screen keyboard covers a chat composer. The result is a fullscreen chat page where you cannot see what you are typing. This project focuses on that gap: keep the active composer and its surrounding chat content usable while the keyboard is open.
 
-- **Keyboard-first behavior:** keyboard geometry is observed through `VisualViewport` and the Virtual Keyboard API when the browser exposes them.
-- **Native-first layout:** when the browser already resizes the visible page for the keyboard, the script does not add another full-keyboard offset.
-- **Only fit the chat composer:** the latest release ignores search boxes and fields focused in the top portion of the screen. It moves the page only when a lower-page composer belongs to a large chat frame that extends behind the keyboard.
-- **Works when Edge resizes the layout viewport:** if the browser does not expose keyboard geometry, the script compares the viewport against its size when the input first received focus.
-- **Designed for rapid keyboard changes:** keyboard movement is eased toward the latest measured target, so repeated open/close events update the same animation instead of creating a queue of stale animations.
-- **Usable fullscreen control:** the floating button can be moved and styled, and its settings can be copied between installations.
-- **A documented archive:** older releases remain available for comparison, but are not recommended for daily use.
+Unlike scripts that always translate the whole page or only scroll the focused input into view, v7.0 measures the keyboard and tries several increasingly targeted layout adjustments. It first attempts to resize a suitable app container, then considers a fixed/sticky composer, scrolling, and finally moving only the composer area. It checks the resulting geometry after each attempt and restores its temporary style changes when keyboard fitting is no longer needed.
 
-Behavior still depends on Android browser APIs and on how each chat site positions its composer. This userscript cannot invoke native Android window APIs or control the browser's address bar; it uses only the viewport and keyboard information exposed to web pages.
+## Install the recommended version
 
-## Install the recommended release
+**Use v7.0.** Older releases are archived for history and comparison; they are not the recommended version.
 
-**Install v6.4.1**, the current release. Do not install the older archived versions for normal use; several were experimental and have known limitations.
+1. Install Tampermonkey or another userscript manager that supports userscripts.
+2. Open [`android-tablet-keyboard-aware-fullscreen-v7.0.user.js`](android-tablet-keyboard-aware-fullscreen-v7.0.user.js) and install it.
+3. Open a supported chat page and tap the floating button to enter fullscreen.
+4. Focus the chat input and open the Android keyboard. The script measures the keyboard and tries to keep the input area visible.
+5. Tap the floating button again to leave fullscreen.
 
-1. Install Tampermonkey or another userscript manager in a browser that supports userscripts.
-2. Open [`fullscreen-script-v6.4.1.user.js`](fullscreen-script-v6.4.1.user.js) and install it.
-3. Open the AI chat page where you want to use it.
-4. Tap the floating icon on the right side to enter fullscreen. Tap it again to exit.
-5. Focus the chat composer and open the Android keyboard. Search boxes and inputs focused in the top portion of the screen are ignored. The script checks the large chat frame containing a lower-page composer and conversation. If it cannot confidently find that frame, it leaves the page still. Otherwise, it moves the page only when the keyboard covers the frame.
+The script matches all websites (`@match *://*/*`) because chat services use different domains. You can narrow this match in the script metadata if you only want it on selected sites.
 
-The userscript currently matches all sites (`@match *://*/*`) because AI services use different domains. If you only want it on selected sites, edit the `@match` metadata before installing.
+## Floating button and settings
 
-## Open the settings panel
+- **Tap** the floating button to enter or exit fullscreen.
+- **Drag** it to reposition it.
+- **Press and hold for about 500 ms** to open the settings panel.
 
-The v6.4.1 control has a settings panel, not a browser developer-tools console. **Press and hold the floating button without moving it for about 500 ms**, then release. A short tap toggles fullscreen; dragging moves the button.
+The panel can change the button's size, opacity, and display style; restore fullscreen after a reload; and enable or disable keyboard avoidance for the current site. Settings for the button are shared across sites when the userscript manager provides its storage API. The keyboard-avoidance switch is stored per site.
 
-The panel can:
+The long-press panel is a settings panel, **not** a browser developer-tools or debugging console.
 
-- Change the button size and opacity.
-- Switch between an icon and a text label.
-- Reset the button position or save a preferred default position.
-- Restore fullscreen after a page reload. The browser may require your first tap after reload before it can re-enter fullscreen.
-- Export a settings code on one installation and import it on another.
+## How keyboard fitting works
 
-To sync settings between the userscript and a companion PWA, use **Copy settings code** in one app, then **Import settings code** in the other. Clipboard access may be unavailable on some pages; in that case, copy the code from the prompt.
+When the Virtual Keyboard API is available, the script enables overlay mode in fullscreen to read the keyboard rectangle. Otherwise, it checks whether `VisualViewport` indicates that the keyboard covers part of the page; pinch-zoom changes are excluded from that fallback.
 
-## Version policy
+If the active input is covered, v7.0 tries these strategies in order and verifies whether the composer becomes visible:
 
-Version numbers reflect the size of the change: integer versions mark a substantial capability change; a decimal version marks a focused refinement.
+1. Resize a large app container so the site's own layout can reflow.
+2. Move a fixed or sticky composer bar.
+3. Add scroll room and scroll the relevant page area.
+4. As a last resort, move the composer area itself.
 
-| Original file label | Release version | Main change |
+Temporary inline styles are restored when the keyboard closes, fullscreen ends, or keyboard avoidance is turned off. Each website has a different DOM and layout, so no userscript can guarantee identical fitting behavior on every site.
+
+## Limitations
+
+- Fullscreen requires browser support and a user gesture.
+- Cross-origin iframe inputs cannot be inspected.
+- Some browsers do not expose usable keyboard geometry. In those browsers, keyboard avoidance may not activate.
+- Site-specific transforms, nested scrolling regions, and unusual app layouts can affect which fitting strategy works.
+- The script changes page layout styles temporarily; disable keyboard avoidance for a site if its layout is incompatible.
+
+## Code guide
+
+See [`docs/code-guide.md`](docs/code-guide.md) for details on keyboard measurement, the fitting order, and restoration of temporary layout changes.
+
+## Version history
+
+Version numbers follow the project's release policy: major improvements use integer versions, while small refinements use decimal versions.
+
+| Original file label | Release | Main change |
 | --- | --- | --- |
 | v1 | v1 | Initial keyboard-avoidance control |
 | v2 | v2 | Fullscreen mode and viewport-aware input handling |
 | v3 | v3 | Draggable floating control and smoother input scrolling |
 | v4 | v4 | Move the fixed composer or scroll area above the keyboard |
-| v5 | v4.1 | Smooth the keyboard offset transition; a focused refinement |
-| v6 | v5 | Add a customizable floating control and settings panel |
-| v7 | v6 | Add page-level keyboard lift, fullscreen restoration, and settings-code transfer |
-| v8 | v6.1 | Limit the lift to the focused input's needs to reduce over-scrolling |
-| Follow-up | v6.2 | Prefer browser-native viewport resizing and add only the remaining lift |
-| Follow-up | v6.3 | Move the whole page only when the keyboard overlays it; prevent horizontal drift |
-| Follow-up | v6.4 | Detect keyboard viewport resizing and align the whole chat frame, not just the input |
-| Follow-up | **v6.4.1** | Ignore top/search inputs and avoid lifting when no chat frame can be identified |
+| v5 | v4.1 | Smooth the keyboard offset transition |
+| v6 | v5 | Customizable floating control and settings panel |
+| v7 | v6 | Page-level keyboard lift, fullscreen restoration, and settings-code transfer |
+| v8 | v6.1 | Limit the lift to the focused input's needs |
+| Follow-up | v6.2 | Prefer browser-native viewport resizing |
+| Follow-up | v6.3 | Avoid horizontal drift while lifting the page |
+| Follow-up | v6.4 | Detect keyboard viewport resizing and target the chat frame |
+| Follow-up | v6.4.1 | Ignore top/search inputs and avoid unsafe whole-page fallback |
+| Rewrite | **v7.0** | Use Virtual Keyboard overlay mode and verified, progressively targeted fitting strategies |
 
-Archived scripts are in [`versions/`](versions/). They are retained for history and comparison only. The latest installable script, [`fullscreen-script-v6.4.1.user.js`](fullscreen-script-v6.4.1.user.js), is kept at the repository root.
-
-## Code guide
-
-The implementation walkthrough is in [`docs/code-guide.md`](docs/code-guide.md). It explains the keyboard measurement, bounded page lift, animation, settings panel, and known limitations without putting code excerpts in this README.
+Previous scripts are archived in [`versions/`](versions/). The current installable version is [`android-tablet-keyboard-aware-fullscreen-v7.0.user.js`](android-tablet-keyboard-aware-fullscreen-v7.0.user.js).
 
 ## License
 
