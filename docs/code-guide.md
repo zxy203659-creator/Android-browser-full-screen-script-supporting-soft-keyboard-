@@ -1,6 +1,6 @@
 # Code Guide
 
-This guide describes the current `android-browser-fullscreen-keyboard-support-v0.9.0.user.js` implementation.
+This guide describes the current `android-fullscreen-keyboard.user.js` implementation.
 
 ## Startup and UI
 
@@ -12,7 +12,7 @@ Website settings include an all-sites switch, a normalized hostname list, and us
 
 ## Keyboard measurement
 
-When supported, the script uses `navigator.virtualKeyboard.boundingRect` and enables `overlaysContent` while fullscreen is active. It restores the browser's prior `overlaysContent` value when fullscreen ends or keyboard avoidance is disabled.
+In **Native resize** mode, the script adds `interactive-widget=resizes-content` to the viewport meta tag while fullscreen is active and restores the original value afterward. In the **Move input only** and **Shrink page** modes, it enables `navigator.virtualKeyboard.overlaysContent` when supported and restores the browser's prior value when fullscreen ends or keyboard avoidance is disabled.
 
 If the Virtual Keyboard API is unavailable or has no useful rectangle, the script compares the layout viewport with the visual viewport. A significant visual-viewport reduction is treated as keyboard coverage only when the page is not pinch-zoomed.
 
@@ -20,7 +20,7 @@ If the Virtual Keyboard API is unavailable or has no useful rectangle, the scrip
 
 On each scheduled update, the script finds the active editable element, including an active element inside an open shadow root. If fullscreen is active and the keyboard covers the page, it finds a nearby composer-sized ancestor and measures the distance between its bottom edge and the keyboard's top edge.
 
-Fitting attempts run from less targeted layout changes to a last-resort composer adjustment:
+Native resize first asks the browser to resize content. If the composer still overlaps the keyboard, script-driven fitting uses the following adjustments; the container-resize step is enabled only in **Shrink page** mode:
 
 1. Resize a large app container so its internal layout can reflow. If this succeeds, scrollable message lists are kept pinned to their newest content.
 2. Apply a vertical translation to a fixed or sticky ancestor.

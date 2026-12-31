@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Android Browser Fullscreen Script (On-Screen Keyboard Support)
 // @namespace    https://github.com/zxy203659-creator/Android-tablet-one-click-full-screen-script
-// @version      0.9.0
+// @version      0.10.0
 // @description  Multilingual fullscreen control with Android on-screen keyboard-aware chat fitting.
 // @match        *://*/*
 // @run-at       document-idle
@@ -9,9 +9,9 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @license      Unlicense
-// @homepageURL  https://github.com/zxy203659-creator/Android-browser-full-screen-script-supporting-soft-keyboard-
-// @updateURL    https://raw.githubusercontent.com/zxy203659-creator/Android-browser-full-screen-script-supporting-soft-keyboard-/Default-branch/android-browser-fullscreen-keyboard-support-v0.9.0.user.js
-// @downloadURL  https://raw.githubusercontent.com/zxy203659-creator/Android-browser-full-screen-script-supporting-soft-keyboard-/Default-branch/android-browser-fullscreen-keyboard-support-v0.9.0.user.js
+// @homepageURL  https://github.com/zxy203659-creator/android-fullscreen-keyboard
+// @updateURL    https://raw.githubusercontent.com/zxy203659-creator/android-fullscreen-keyboard/Default-branch/android-fullscreen-keyboard.user.js
+// @downloadURL  https://raw.githubusercontent.com/zxy203659-creator/android-fullscreen-keyboard/Default-branch/android-fullscreen-keyboard.user.js
 // ==/UserScript==
 
 (function () {
@@ -24,6 +24,16 @@
   const DEFAULT_FOLDER = "Unsorted";
   const MIN_KEYBOARD = 100;
   const GAP = 8;
+  // [label, native, move, shrink]
+  const kbText = {
+    en: ["Keyboard mode", "Native resize (new)", "Move input only", "Shrink page (old)"],
+    "zh-CN": ["键盘适配方式", "浏览器原生适配（新）", "只移动输入框", "压缩页面（旧版）"],
+    "zh-TW": ["鍵盤適配方式", "瀏覽器原生適配（新）", "只移動輸入框", "壓縮頁面（舊版）"],
+    fr: ["Mode clavier", "Redimensionnement natif (nouveau)", "Déplacer la saisie", "Réduire la page (ancien)"],
+    ru: ["Режим клавиатуры", "Встроенная подстройка (новый)", "Только сдвинуть поле", "Сжать страницу (старый)"],
+    es: ["Modo de teclado", "Ajuste nativo (nuevo)", "Mover solo el campo", "Reducir la página (antiguo)"],
+    ar: ["وضع لوحة المفاتيح", "تغيير الحجم الأصلي (جديد)", "تحريك حقل الإدخال فقط", "تصغير الصفحة (قديم)"]
+  };
   const text = {
     en: {
       title: "Fullscreen Button Settings",
@@ -380,6 +390,7 @@
       ry: num(c.ry ?? (Number.isFinite(c.y) ? c.y / innerHeight : null), 0, 1, 0.5),
       restoreFullscreen: c.restoreFullscreen === true,
       allSites: c.allSites !== false,
+      kbMode: ["move", "shrink"].includes(c.kbMode) ? c.kbMode : "native",
       folders,
       sites
     };
@@ -444,6 +455,8 @@
     ...languageOptions.map(([value, label]) => el("option", { value, textContent: label }))
   );
   const restore = el("input", { type: "checkbox" });
+  const kbMode = el("select", {}, ...["native", "move", "shrink"].map((value) => el("option", { value })));
+  const kbModeLabel = el("span");
   const avoid = el("input", { type: "checkbox" });
   const allSites = el("input", { type: "checkbox" });
   const siteFolder = el("select");
@@ -554,6 +567,7 @@
     el("label", {}, languageLabel, language),
     el("label", {}, restore, restoreLabel),
     el("label", {}, avoid, keyboardAvoidanceLabel),
+    el("label", {}, kbModeLabel, kbMode),
     siteManager,
     resetAction,
     copyAction,
@@ -579,6 +593,9 @@
     restoreLabel.textContent = strings.restore;
     keyboardAvoidanceLabel.textContent = strings.keyboardAvoidance;
     siteManagementTitle.textContent = strings.siteManagement;
+    const [kbTitle, ...kbNames] = kbText[cfg.language] || kbText.en;
+    kbModeLabel.textContent = kbTitle;
+    kbNames.forEach((name, i) => { kbMode.options[i].textContent = name; });
     allSitesLabel.textContent = strings.allWebsites;
     websiteLabel.textContent = strings.website;
     folderLabel.textContent = strings.folder;
@@ -644,6 +661,7 @@
     mode.value = cfg.mode;
     language.value = cfg.language;
     restore.checked = cfg.restoreFullscreen;
+    kbMode.value = cfg.kbMode;
     avoid.checked = !avoidOff;
     allSites.checked = cfg.allSites;
     renderSites();
@@ -768,13 +786,16 @@
       return false;
     };
 
-    for (const node of [...chain].reverse()) {
+    for (const node of cfg.kbMode === "shrink" ? [...chain].reverse() : []) {
       const r = node.getBoundingClientRect();
       if (r.height < innerHeight * 0.6 || r.bottom <= kb.top || kb.top - r.top < 150) continue;
       const stuck = chain.filter((n) => n.scrollHeight - n.scrollTop - n.clientHeight < 4);
       const lists = [...node.querySelectorAll("*")].filter((n) =>
         n.scrollTop > 0 && n.scrollHeight - n.scrollTop - n.clientHeight < 4);
-      const ok = attempt(() => {
+      const panes = [...node.querySelectorAll("*")].filter((n) =>
+        n !== editor && n.clientHeight >= 150 && scrollable(n));
+      const mark = undo.length;
+      let ok = attempt(() => {
         const h = `${Math.floor(kb.top - r.top)}px`;
         setStyle(node, "box-sizing", "border-box");
         setStyle(node, "height", h);
@@ -786,6 +807,10 @@
           setStyle(node, "flex-grow", "0");
         }
       });
+      if (ok && panes.some((n) => n.clientHeight < 100)) {
+        revert(mark);
+        ok = false;
+      }
       if (ok) {
         [...stuck, ...lists].filter(scrollable).forEach((n) => { n.scrollTop = n.scrollHeight; });
         return;
@@ -818,6 +843,7 @@
   function update() {
     frame = 0;
     if (!root.isConnected) html.append(root);
+    setOverlay();
     const kb = keyboardState();
     const editor = deepActive();
     if (!document.fullscreenElement || !siteEnabled() || avoidOff || !kb || !isEditable(editor)) {
@@ -845,9 +871,36 @@
   const schedule = () => { frame ||= requestAnimationFrame(update); };
 
   let previousOverlay = null;
+  let viewportMeta = null;
+  // Ask the browser to shrink the layout itself when the keyboard opens.
+  function setNativeResize(want) {
+    if (!want) {
+      if (!viewportMeta) return;
+      const { node, original, applied } = viewportMeta;
+      if (original === null) node.remove();
+      else if (node.content === applied) node.content = original;
+      viewportMeta = null;
+      return;
+    }
+    let node = [...document.querySelectorAll('meta[name="viewport"]')].pop();
+    if (viewportMeta && viewportMeta.node === node && node.content === viewportMeta.applied) return;
+    const created = !node;
+    if (created) {
+      node = el("meta", { name: "viewport", content: "width=device-width, initial-scale=1" });
+      (document.head || html).append(node);
+    }
+    const original = created ? null : node.content;
+    const parts = node.content.split(",").map((part) => part.trim())
+      .filter((part) => part && !part.startsWith("interactive-widget"));
+    node.content = [...parts, "interactive-widget=resizes-content"].join(", ");
+    viewportMeta = { node, original, applied: node.content };
+  }
+
   function setOverlay() {
+    const active = Boolean(document.fullscreenElement) && siteEnabled() && !avoidOff;
+    setNativeResize(active && cfg.kbMode === "native");
     if (!vk) return;
-    const want = Boolean(document.fullscreenElement) && siteEnabled() && !avoidOff;
+    const want = active && cfg.kbMode !== "native";
     if (want && previousOverlay === null) {
       previousOverlay = vk.overlaysContent;
       vk.overlaysContent = true;
@@ -927,6 +980,15 @@
   mode.onchange = () => { cfg.mode = mode.value; save(); render(); };
   language.onchange = () => { cfg.language = language.value; save(); sync(); render(); };
   restore.onchange = () => { cfg.restoreFullscreen = restore.checked; save(); };
+  kbMode.onchange = () => {
+    cfg.kbMode = kbMode.value;
+    save();
+    revert();
+    restoreScroll();
+    fitted = null;
+    setOverlay();
+    schedule();
+  };
   siteFolder.onchange = () => { deleteFolderAction.disabled = siteFolder.value === DEFAULT_FOLDER; };
   allSites.onchange = () => {
     cfg.allSites = allSites.checked;
